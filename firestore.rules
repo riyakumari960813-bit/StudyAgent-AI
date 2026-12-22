@@ -1,0 +1,261 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net — default deny all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Shared Primitives ----------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidDate(d) {
+      return d is string && d.size() == 10 && d.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidTime(t) {
+      return t is string && t.size() == 5 && t.matches('^[0-9]{2}:[0-9]{2}$');
+    }
+
+    function isValidTheme(theme) {
+      return theme is string && theme in ['light', 'ocean', 'warm', 'sage', 'dark'];
+    }
+
+    function isValidPaperStyle(style) {
+      return style is string && style in ['lined', 'grid', 'dots', 'blank'];
+    }
+
+    function isValidPaperColor(color) {
+      return color is string && color in ['#ffffff', '#fefce8', '#f0f9ff', '#f0fdf4', '#fff1f2', '#1e293b'];
+    }
+
+    // ---------- Validation Blueprints ----------
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'theme', 'dailyGoalHours',
+          'timerMinutes', 'tokens', 'paperStyle', 'paperColor', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'theme', 'dailyGoalHours',
+          'timerMinutes', 'tokens', 'paperStyle', 'paperColor', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && isValidTheme(data.theme)
+        && data.dailyGoalHours is number && data.dailyGoalHours >= 0.5 && data.dailyGoalHours <= 16
+        && data.timerMinutes is int && data.timerMinutes >= 5 && data.timerMinutes <= 120
+        && data.tokens is int && data.tokens >= 0 && data.tokens <= 1000000
+        && isValidPaperStyle(data.paperStyle)
+        && isValidPaperColor(data.paperColor)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudyBlock(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'date', 'time', 'hours', 'title', 'subject',
+          'status', 'rewardClaimed', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'date', 'time', 'hours', 'title', 'subject',
+          'status', 'rewardClaimed', 'penaltyApplied', 'createdAt', 'updatedAt'
+        ])
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && isValidDate(data.date)
+        && isValidTime(data.time)
+        && data.hours is number && data.hours >= 0.25 && data.hours <= 12
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.subject is string && data.subject.size() <= 60
+        && data.status is string && data.status in ['planned', 'done', 'missed']
+        && data.rewardClaimed is bool
+        && (!('penaltyApplied' in data) || data.penaltyApplied is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNotePage(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'date', 'pageNumber', 'title', 'content',
+          'inkPaths', 'paperStyle', 'paperColor', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'date', 'pageNumber', 'title', 'content',
+          'inkPaths', 'paperStyle', 'paperColor', 'createdAt', 'updatedAt'
+        ])
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && isValidDate(data.date)
+        && data.pageNumber is int && data.pageNumber >= 1 && data.pageNumber <= 500
+        && data.title is string && data.title.size() <= 140
+        && data.content is string && data.content.size() <= 50000
+        && data.inkPaths is string && data.inkPaths.size() <= 80000
+        && isValidPaperStyle(data.paperStyle)
+        && isValidPaperColor(data.paperColor)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRedemption(data, userId) {
+      return data.keys().hasAll(['userId', 'rewardName', 'cost', 'redeemedAt'])
+        && data.keys().hasOnly(['userId', 'rewardName', 'cost', 'redeemedAt'])
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.rewardName is string && data.rewardName.size() >= 1 && data.rewardName.size() <= 100
+        && data.cost is int && data.cost >= 1 && data.cost <= 10000
+        && data.redeemedAt is timestamp;
+    }
+
+    function isValidFocusSession(data, userId) {
+      return data.keys().hasAll(['userId', 'date', 'durationMinutes', 'tokensEarned', 'completedAt'])
+        && data.keys().hasOnly(['userId', 'date', 'durationMinutes', 'tokensEarned', 'completedAt'])
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && isValidDate(data.date)
+        && data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 180
+        && data.tokensEarned is int && data.tokensEarned >= 0 && data.tokensEarned <= 100
+        && data.completedAt is timestamp;
+    }
+
+    function isValidChatMessage(data, userId) {
+      return data.keys().hasAll(['userId', 'role', 'text', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'role', 'text', 'createdAt'])
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.role is string && data.role in ['user', 'assistant']
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 12000
+        && data.createdAt is timestamp;
+    }
+
+    // ---------- /users/{userId} ----------
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().tokens <= 500
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update settings / theme / paper defaults
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'theme', 'dailyGoalHours', 'timerMinutes', 'paperStyle', 'paperColor', 'updatedAt'])
+          // Action: Update token balance (reward earned or spent)
+          || (
+            incoming().diff(existing()).affectedKeys().hasOnly(['tokens', 'updatedAt'])
+            && incoming().tokens >= 0
+            && (incoming().tokens - existing().tokens) <= 100
+          )
+        );
+      allow delete: if false;
+
+      // ---------- /users/{userId}/blocks/{blockId} ----------
+      match /blocks/{blockId} {
+        allow get: if isValidId(userId) && isValidId(blockId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(blockId)
+          && isOwner(userId)
+          && isValidStudyBlock(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(blockId)
+          && isOwner(userId)
+          && isValidStudyBlock(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (!existing().rewardClaimed || incoming().rewardClaimed == true)
+          && (!('penaltyApplied' in existing()) || !existing().penaltyApplied || (('penaltyApplied' in incoming()) && incoming().penaltyApplied == true))
+          && (
+            // Action: Edit block details
+            incoming().diff(existing()).affectedKeys().hasOnly(['date', 'time', 'hours', 'title', 'subject', 'updatedAt'])
+            // Action: Toggle completion / missed / claim one-time reward or penalty
+            || incoming().diff(existing()).affectedKeys().hasOnly(['status', 'rewardClaimed', 'penaltyApplied', 'updatedAt'])
+          );
+        allow delete: if isValidId(userId) && isValidId(blockId) && isOwner(userId);
+      }
+
+      // ---------- /users/{userId}/notePages/{pageId} ----------
+      match /notePages/{pageId} {
+        allow get: if isValidId(userId) && isValidId(pageId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(pageId)
+          && isOwner(userId)
+          && isValidNotePage(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(pageId)
+          && isOwner(userId)
+          && isValidNotePage(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().date == existing().date
+          && incoming().pageNumber == existing().pageNumber
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'inkPaths', 'paperStyle', 'paperColor', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(pageId) && isOwner(userId);
+      }
+
+      // ---------- /users/{userId}/redemptions/{redemptionId} ----------
+      match /redemptions/{redemptionId} {
+        allow get: if isValidId(userId) && isValidId(redemptionId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(redemptionId)
+          && isOwner(userId)
+          && isValidRedemption(incoming(), userId)
+          && incoming().redeemedAt == request.time;
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // ---------- /users/{userId}/focusSessions/{sessionId} ----------
+      match /focusSessions/{sessionId} {
+        allow get: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(sessionId)
+          && isOwner(userId)
+          && isValidFocusSession(incoming(), userId)
+          && incoming().completedAt == request.time;
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // ---------- /users/{userId}/chatMessages/{messageId} ----------
+      match /chatMessages/{messageId} {
+        allow get: if isValidId(userId) && isValidId(messageId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(messageId)
+          && isOwner(userId)
+          && isValidChatMessage(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(messageId) && isOwner(userId);
+      }
+    }
+  }
+}

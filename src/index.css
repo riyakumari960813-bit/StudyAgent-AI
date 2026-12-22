@@ -1,0 +1,304 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --app-bg: #f6f8fb;
+  --app-surface: #ffffff;
+  --app-surface-subtle: #f1f5f9;
+  --app-border: #e2e8f0;
+  --app-text: #0f172a;
+  --app-muted: #64748b;
+  --app-accent: #4338ca;
+  --app-accent-hover: #3730a3;
+  --app-accent-soft: #eef2ff;
+  --app-accent-text: #312e81;
+  --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+[data-theme="ocean"] {
+  --app-bg: #eef6ff;
+  --app-surface: #ffffff;
+  --app-surface-subtle: #e0effe;
+  --app-border: #bfdbfe;
+  --app-text: #0c4a6e;
+  --app-muted: #475569;
+  --app-accent: #0369a1;
+  --app-accent-hover: #075985;
+  --app-accent-soft: #e0f2fe;
+  --app-accent-text: #0c4a6e;
+}
+
+[data-theme="warm"] {
+  --app-bg: #fbf8f1;
+  --app-surface: #fffdf8;
+  --app-surface-subtle: #f3ede0;
+  --app-border: #e7dac2;
+  --app-text: #3b2613;
+  --app-muted: #785b3c;
+  --app-accent: #b45309;
+  --app-accent-hover: #92400e;
+  --app-accent-soft: #fef3c7;
+  --app-accent-text: #78350f;
+}
+
+[data-theme="sage"] {
+  --app-bg: #f1f8f3;
+  --app-surface: #ffffff;
+  --app-surface-subtle: #e2f1e6;
+  --app-border: #c5e3cd;
+  --app-text: #14432a;
+  --app-muted: #436652;
+  --app-accent: #15803d;
+  --app-accent-hover: #166534;
+  --app-accent-soft: #dcfce7;
+  --app-accent-text: #14532d;
+}
+
+[data-theme="dark"] {
+  --app-bg: #0b1120;
+  --app-surface: #131c31;
+  --app-surface-subtle: #1b2742;
+  --app-border: #263554;
+  --app-text: #f1f5f9;
+  --app-muted: #94a3b8;
+  --app-accent: #6366f1;
+  --app-accent-hover: #818cf8;
+  --app-accent-soft: rgba(99, 102, 241, 0.16);
+  --app-accent-text: #c7d2fe;
+}
+
+body {
+  font-family: var(--font-body);
+  background-color: var(--app-bg);
+  color: var(--app-text);
+  margin: 0;
+  min-height: 100vh;
+  overflow-x: hidden;
+  transition: background-color 0.2s ease, color 0.2s ease;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-nums {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.theme-surface {
+  background-color: var(--app-surface);
+  border-color: var(--app-border);
+  color: var(--app-text);
+}
+
+.theme-subtle {
+  background-color: var(--app-surface-subtle);
+  border-color: var(--app-border);
+}
+
+.theme-muted {
+  color: var(--app-muted);
+}
+
+.theme-border {
+  border-color: var(--app-border);
+}
+
+.theme-accent-bg {
+  background-color: var(--app-accent);
+  color: #ffffff;
+}
+
+.theme-accent-bg:hover {
+  background-color: var(--app-accent-hover);
+}
+
+.theme-accent-soft {
+  background-color: var(--app-accent-soft);
+  color: var(--app-accent-text);
+}
+
+/* Study Sheet paper styles */
+.paper-lined {
+  background-image:
+    linear-gradient(90deg, transparent 44px, rgba(244, 63, 94, 0.28) 44px, rgba(244, 63, 94, 0.28) 45px, transparent 45px),
+    repeating-linear-gradient(to bottom, transparent 0px, transparent 27px, rgba(148, 163, 184, 0.30) 27px, rgba(148, 163, 184, 0.30) 28px);
+}
+
+.paper-lined-dark {
+  background-image:
+    linear-gradient(90deg, transparent 44px, rgba(244, 63, 94, 0.35) 44px, rgba(244, 63, 94, 0.35) 45px, transparent 45px),
+    repeating-linear-gradient(to bottom, transparent 0px, transparent 27px, rgba(148, 163, 184, 0.16) 27px, rgba(148, 163, 184, 0.16) 28px);
+}
+
+.paper-grid {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.24) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.24) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.paper-grid-dark {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.paper-dots {
+  background-image: radial-gradient(rgba(100, 116, 139, 0.35) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.paper-dots-dark {
+  background-image: radial-gradient(rgba(148, 163, 184, 0.28) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.paper-blank {
+  background-image: none;
+}
+
+/* Markdown preview prose styles */
+.study-prose {
+  line-height: 1.7;
+  font-size: 0.9375rem;
+}
+.study-prose h1 { font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; margin: 1rem 0 0.5rem; }
+.study-prose h2 { font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; margin: 0.9rem 0 0.45rem; }
+.study-prose h3 { font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; margin: 0.8rem 0 0.35rem; }
+.study-prose p { margin: 0.5rem 0; }
+.study-prose ul { list-style: disc; padding-left: 1.35rem; margin: 0.5rem 0; }
+.study-prose ol { list-style: decimal; padding-left: 1.35rem; margin: 0.5rem 0; }
+.study-prose li { margin: 0.2rem 0; }
+.study-prose blockquote {
+  padding: 0.4rem 0.9rem;
+  margin: 0.65rem 0;
+  border-radius: 0.5rem;
+  background-color: rgba(99, 102, 241, 0.08);
+  font-style: italic;
+}
+.study-prose code {
+  font-family: var(--font-mono);
+  font-size: 0.84em;
+  padding: 0.12rem 0.35rem;
+  border-radius: 0.3rem;
+  background-color: rgba(148, 163, 184, 0.2);
+}
+.study-prose pre {
+  padding: 0.75rem 1rem;
+  border-radius: 0.65rem;
+  overflow-x: auto;
+  background-color: #0f172a;
+  color: #f1f5f9;
+  margin: 0.65rem 0;
+}
+.study-prose pre code {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+}
+.study-prose a { color: var(--app-accent); text-decoration: underline; }
+.study-prose hr { border: 0; border-top: 1px solid rgba(148, 163, 184, 0.35); margin: 1rem 0; }
+.study-prose table { width: 100%; border-collapse: collapse; margin: 0.65rem 0; font-size: 0.875rem; }
+.study-prose th, .study-prose td { border: 1px solid rgba(148, 163, 184, 0.35); padding: 0.4rem 0.6rem; text-align: left; }
+.study-prose th { background-color: rgba(148, 163, 184, 0.14); font-weight: 600; }
+
+/* Subtle panel entrance */
+@keyframes panelEnter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-panel {
+  animation: panelEnter 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Live spellcheck red wavy underline */
+.spell-wave {
+  text-decoration-line: underline;
+  text-decoration-style: wavy;
+  text-decoration-color: #ef4444;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  background-color: rgba(239, 68, 68, 0.08);
+  border-radius: 2px;
+}
+
+/* Deter accidental copying of protected notes */
+.protected-no-copy {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Hide horizontal scrollbar on compact mobile tool ribbons */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Focus Timer celebration animations */
+@keyframes balloonRise {
+  0% {
+    transform: translateY(110vh) translateX(0) rotate(-4deg);
+    opacity: 0;
+  }
+  10% { opacity: 1; }
+  50% { transform: translateY(45vh) translateX(14px) rotate(4deg); }
+  100% {
+    transform: translateY(-20vh) translateX(-10px) rotate(-3deg);
+    opacity: 0.95;
+  }
+}
+
+@keyframes balloonPop {
+  0% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+
+@keyframes confettiFall {
+  0% {
+    transform: translateY(-10vh) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(110vh) rotate(680deg);
+    opacity: 0.2;
+  }
+}
+
+@keyframes giftWobble {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  20% { transform: rotate(-7deg) scale(1.04); }
+  40% { transform: rotate(7deg) scale(1.04); }
+  60% { transform: rotate(-5deg) scale(1.02); }
+  80% { transform: rotate(5deg) scale(1.02); }
+}
+
+.animate-balloon-rise {
+  animation: balloonRise var(--dur, 7s) linear var(--delay, 0s) infinite;
+}
+.animate-balloon-pop {
+  animation: balloonPop 0.22s ease-out forwards;
+}
+.animate-confetti-fall {
+  animation: confettiFall var(--dur, 4s) ease-in var(--delay, 0s) infinite;
+}
+.animate-gift-wobble {
+  animation: giftWobble 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-panel,
+  .animate-balloon-rise,
+  .animate-confetti-fall,
+  .animate-gift-wobble { animation: none; }
+  * { transition-duration: 0.01ms !important; }
+}
+

@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudyAgent AI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(99, 102, 241, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 15%, rgba(14, 165, 233, 0.12), transparent 34%),
+        radial-gradient(circle at 50% 90%, rgba(16, 185, 129, 0.10), transparent 40%),
+        var(--app-bg, #f8fafc);
+      color: var(--app-text, #0f172a);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    :root {
+      --app-bg: #f8fafc;
+      --app-card: rgba(255, 255, 255, 0.92);
+      --app-border: #e2e8f0;
+      --app-text: #0f172a;
+      --app-muted: #64748b;
+    }
+    body[data-theme="ocean"] {
+      --app-bg: #eff6ff;
+      --app-card: rgba(255, 255, 255, 0.94);
+      --app-border: #bfdbfe;
+      --app-text: #0c4a6e;
+      --app-muted: #475569;
+    }
+    body[data-theme="warm"] {
+      --app-bg: #fffbeb;
+      --app-card: rgba(255, 253, 245, 0.95);
+      --app-border: #fde68a;
+      --app-text: #451a03;
+      --app-muted: #78350f;
+    }
+    body[data-theme="sage"] {
+      --app-bg: #f0fdf4;
+      --app-card: rgba(255, 255, 255, 0.94);
+      --app-border: #bbf7d0;
+      --app-text: #14532d;
+      --app-muted: #3f6212;
+    }
+    body[data-theme="dark"] {
+      --app-bg: #0f172a;
+      --app-card: rgba(30, 41, 59, 0.94);
+      --app-border: #334155;
+      --app-text: #f1f5f9;
+      --app-muted: #94a3b8;
+    }
+    .theme-card {
+      background: var(--app-card);
+      border-color: var(--app-border);
+      backdrop-filter: blur(10px);
+    }
+    .paper-lined {
+      background-image:
+        linear-gradient(90deg, transparent 42px, rgba(244, 63, 94, 0.25) 42px, rgba(244, 63, 94, 0.25) 43px, transparent 43px),
+        repeating-linear-gradient(to bottom, transparent 0px, transparent 27px, rgba(148, 163, 184, 0.28) 27px, rgba(148, 163, 184, 0.28) 28px);
+    }
+    .paper-grid {
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.22) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.22) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    .paper-dots {
+      background-image: radial-gradient(rgba(100, 116, 139, 0.35) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .paper-blank {
+      background-image: none;
+    }
+    .sheet-fullscreen {
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 60 !important;
+      margin: 0 !important;
+      border-radius: 0 !important;
+      height: 100vh !important;
+      width: 100vw !important;
+      overflow-y: auto;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in { animation: fadeIn 0.2s ease-out; }
+  </style>
+</head>
+<body class="antialiased">
+
+  <!-- TOP NAVIGATION -->
+  <header class="sticky top-0 z-40 border-b theme-card px-3 sm:px-6 py-2.5">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-sky-500 text-white flex items-center justify-center font-extrabold shadow-sm">
+          SA
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-extrabold leading-tight">StudyAgent AI</h1>
+          <p class="text-[11px] opacity-70">Plan • Focus • Multi-page Notes</p>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-1 bg-slate-200/60 dark:bg-slate-800/60 p-1 rounded-xl">
+        <button type="button" onclick="switchTab('dashboard')" data-tab="dashboard" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-indigo-700 shadow-sm">Dashboard</button>
+        <button type="button" onclick="switchTab('notes')" data-tab="notes" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">Notes History</button>
+      </nav>
+
+      <!-- Right Actions: Tokens, Timer, Settings, Auth -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button type="button" onclick="openSettingsModal('vault')" class="px-2.5 py-1.5 rounded-xl bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold flex items-center gap-1 hover:bg-amber-200/70 transition" title="Open Token Vault">
+          <span>🪙</span><span id="headerTokens">120</span>
+        </button>
+        <button type="button" onclick="toggleTimerDrawer()" class="px-2.5 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold hover:bg-indigo-100 transition">
+          ⏱ <span id="headerTimer">25:00</span>
+        </button>
+        <button type="button" onclick="openSettingsModal('general')" class="px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white/80 text-slate-700 text-xs font-semibold hover:bg-slate-100 transition" title="Settings & Themes">
+          ⚙️
+        </button>
+        <button type="button" onclick="openAuthModal()" id="authBtn" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-700 transition">
+          Log in
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+
+    <!-- DASHBOARD VIEW -->
+    <div id="view-dashboard" class="space-y-5 animate-in">
+
+      <!-- TOP ROW: Calendar + Today's Timetable -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+        <!-- Sun-Sat Calendar Strip -->
+        <section class="lg:col-span-5 theme-card rounded-2xl border p-4 shadow-sm flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-bold">Weekly Calendar (Sun–Sat)</h2>
+              <p id="selectedDateLabel" class="text-xs opacity-70 mt-0.5"></p>
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="shiftWeek(-7)" class="px-2 py-1 rounded-lg border text-xs font-semibold hover:bg-slate-100">‹</button>
+              <button type="button" onclick="goToday()" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold hover:bg-indigo-100">Today</button>
+              <button type="button" onclick="shiftWeek(7)" class="px-2 py-1 rounded-lg border text-xs font-semibold hover:bg-slate-100">›</button>
+            </div>
+          </div>
+
+          <div id="weekCalendar" class="grid grid-cols-7 gap-1.5"></div>
+
+          <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200/70">
+            <div class="rounded-xl bg-indigo-50/80 p-2.5 text-center">
+              <div id="statPlanned" class="text-base font-extrabold text-indigo-700">0h</div>
+              <div class="text-[10px] font-medium text-indigo-900/70">Planned</div>
+            </div>
+            <div class="rounded-xl bg-emerald-50/80 p-2.5 text-center">
+              <div id="statDone" class="text-base font-extrabold text-emerald-700">0</div>
+              <div class="text-[10px] font-medium text-emerald-900/70">Done</div>
+            </div>
+            <div class="rounded-xl bg-amber-50/80 p-2.5 text-center">
+              <div id="statGoal" class="text-base font-extrabold text-amber-700">4h</div>
+              <div class="text-[10px] font-medium text-amber-900/70">Daily Goal</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Daily Timetable -->
+        <section class="lg:col-span-7 theme-card rounded-2xl border p-4 shadow-sm flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold">Daily Timetable</h2>
+              <p class="text-xs opacity-70">Complete blocks to earn <strong>+10 🪙 tokens</strong> each.</p>
+            </div>
+            <button type="button" onclick="openAddBlockModal()" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 transition">
+              + Add Block
+            </button>
+          </div>
+
+          <div id="blocksList" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+        </section>
+      </div>
+
+      <!-- STUDY SHEET NOTEPAD (Multi-page + Full Screen + Page Styles/Colors + Side-by-Side PDF) -->
+      <section id="studySheetCard" class="theme-card rounded-2xl border shadow-sm overflow-hidden flex flex-col">
+        <!-- Toolbar Row 1: Title, Multi-page, PDF, Full Screen, Export -->
+        <div class="px-3 sm:px-4 py-2.5 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2 bg-slate-50/80">
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-bold text-slate-800">Study Sheet</span>
+            <!-- Multi-page controls (<  Page X / Y  + Add Page  >) -->
+            <div class="flex items-center gap-1 bg-white border border-slate-200 rounded-xl px-1.5 py-0.5 shadow-sm">
+              <button type="button" onclick="prevNotePage()" class="w-6 h-6 rounded-lg hover:bg-slate-100 text-slate-700 font-bold text-sm" title="Previous Page">&lt;</button>
+              <span id="pageIndicator" class="text-[11px] font-semibold text-slate-700 px-1.5">Page 1 / 1</span>
+              <button type="button" onclick="addNotePage()" class="px-2 py-0.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold transition" title="Add New Page">+ Add</button>
+              <button type="button" onclick="nextNotePage()" class="w-6 h-6 rounded-lg hover:bg-slate-100 text-slate-700 font-bold text-sm" title="Next Page">&gt;</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <!-- Open PDF -->
+            <label class="cursor-pointer px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition">
+              📄 Open PDF
+              <input type="file" accept="application/pdf" class="hidden" onchange="handlePdfUpload(event)" />
+            </label>
+            <!-- Full Screen Toggle -->
+            <button type="button" id="fullscreenBtn" onclick="toggleSheetFullscreen()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-semibold transition">
+              ⛶ Full Screen
+            </button>
+            <!-- Export .md -->
+            <button type="button" onclick="exportCurrentNotesMd()" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+              Export .md
+            </button>
+          </div>
+        </div>
+
+        <!-- Toolbar Row 2: Rich Text Formatting + Pen/Highlighters + Page Style & Color -->
+        <div class="px-3 sm:px-4 py-2 border-b border-slate-200/80 flex flex-wrap items-center gap-2 bg-white/70 text-xs">
+          <!-- Formatting -->
+          <div class="flex items-center gap-1 border-r border-slate-200 pr-2">
+            <button type="button" onclick="insertFormat('bold')" class="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 font-bold" title="Bold">B</button>
+            <button type="button" onclick="insertFormat('italic')" class="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 italic" title="Italic">I</button>
+            <button type="button" onclick="insertFormat('h1')" class="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 font-bold" title="Heading 1">H1</button>
+            <button type="button" onclick="insertFormat('h2')" class="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 font-bold" title="Heading 2">H2</button>
+            <button type="button" onclick="insertFormat('h3')" class="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 font-bold" title="Heading 3">H3</button>
+            <button type="button" onclick="insertFormat('bullet')" class="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 font-semibold" title="Bullet List">• List</button>
+          </div>
+
+          <!-- Pen & Colorful Highlighters (clicking active tool toggles back to typing) -->
+          <div class="flex items-center gap-1 border-r border-slate-200 pr-2">
+            <button type="button" id="toolPenBtn" onclick="toggleSheetTool('pen')" class="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 font-semibold">✏️ Pen</button>
+            <button type="button" id="toolHighlightBtn" onclick="toggleSheetTool('highlight')" class="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 font-semibold">🖍 Highlight</button>
+            <button type="button" onclick="setInkColor('#facc15', 'highlight')" class="w-5 h-5 rounded-full bg-yellow-300 border border-slate-400" title="Yellow Highlighter"></button>
+            <button type="button" onclick="setInkColor('#4ade80', 'highlight')" class="w-5 h-5 rounded-full bg-green-400 border border-slate-400" title="Green Highlighter"></button>
+            <button type="button" onclick="setInkColor('#60a5fa', 'highlight')" class="w-5 h-5 rounded-full bg-blue-400 border border-slate-400" title="Blue Highlighter"></button>
+            <button type="button" onclick="setInkColor('#f472b6', 'highlight')" class="w-5 h-5 rounded-full bg-pink-400 border border-slate-400" title="Pink Highlighter"></button>
+            <button type="button" onclick="clearCurrentInk()" class="px-2 py-1 rounded-lg text-rose-600 hover:bg-rose-50 font-semibold">Clear Ink</button>
+          </div>
+
+          <!-- Page Style & Color -->
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <select id="pageStyleSelect" onchange="setPageStyle(this.value)" class="px-2 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 font-medium">
+              <option value="lined">Lined</option>
+              <option value="grid">Grid</option>
+              <option value="dots">Dots</option>
+              <option value="blank">Blank</option>
+            </select>
+            <button type="button" onclick="setPageColor('#ffffff')" class="w-5 h-5 rounded-full bg-white border border-slate-300" title="White"></button>
+            <button type="button" onclick="setPageColor('#fefce8')" class="w-5 h-5 rounded-full bg-amber-50 border border-amber-300" title="Cream"></button>
+            <button type="button" onclick="setPageColor('#f0f9ff')" class="w-5 h-5 rounded-full bg-sky-50 border border-sky-300" title="Sky"></button>
+            <button type="button" onclick="setPageColor('#f0fdf4')" class="w-5 h-5 rounded-full bg-emerald-50 border border-emerald-300" title="Mint"></button>
+            <button type="button" onclick="setPageColor('#fff1f2')" class="w-5 h-5 rounded-full bg-rose-50 border border-rose-300" title="Rose"></button>
+            <button type="button" onclick="setPageColor('#1e293b')" class="w-5 h-5 rounded-full bg-slate-800 border border-slate-600" title="Slate Dark"></button>
+          </div>
+        </div>
+
+        <!-- Side-by-Side PDF Viewer + Notepad -->
+        <div id="sheetContentGrid" class="flex flex-col md:flex-row gap-3 p-3 sm:p-4 flex-1 min-h-[380px]">
+
+          <!-- PDF Preview Panel (Hidden until a PDF is opened) -->
+          <div id="pdfViewerPanel" class="hidden w-full md:w-1/2 flex flex-col rounded-xl border border-slate-200 overflow-hidden bg-slate-100 min-h-[320px]">
+            <div class="px-3 py-1.5 bg-slate-200/80 border-b border-slate-300 flex items-center justify-between gap-2">
+              <span id="pdfFileName" class="text-[11px] font-semibold text-slate-700 truncate">Document.pdf</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="openPdfInNewTab()" class="px-2 py-0.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-semibold transition">Open Tab ↗</button>
+                <button type="button" onclick="closePdfViewer()" class="text-xs font-bold text-slate-600 hover:text-rose-600 px-1.5" title="Close PDF">✕</button>
+              </div>
+            </div>
+            <object id="pdfObject" data="" type="application/pdf" class="w-full flex-1 bg-white min-h-[260px]">
+              <div class="p-6 text-center text-xs text-slate-600 flex flex-col items-center justify-center h-full gap-3">
+                <p class="font-medium text-slate-800">Inline PDF preview is blocked by this browser.</p>
+                <button type="button" onclick="openPdfInNewTab()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">Open PDF in New Tab ↗</button>
+              </div>
+            </object>
+            <div class="px-3 py-1 bg-amber-50 border-t border-amber-200 text-[10px] text-amber-800">
+              If Microsoft Edge blocks inline PDFs, click <strong>Open Tab ↗</strong>.
+            </div>
+          </div>
+
+          <!-- Notepad Paper + Ink Canvas Overlay -->
+          <div id="notepadPaper" class="relative flex-1 rounded-xl border border-slate-300 overflow-hidden shadow-inner paper-lined min-h-[340px]" style="background-color: #ffffff;">
+            <textarea id="noteTextarea" oninput="saveCurrentNoteText()" placeholder="Start typing your study notes for this page... (Auto-saved inside the project)"
+              class="w-full h-full min-h-[340px] bg-transparent pl-12 pr-4 py-3 text-sm leading-7 resize-none focus:outline-none text-slate-800"></textarea>
+            <canvas id="inkCanvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- NOTES HISTORY VIEW -->
+    <div id="view-notes" class="hidden space-y-4 animate-in">
+      <div class="theme-card rounded-2xl border p-4 shadow-sm flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold">Notes History</h2>
+          <p class="text-xs opacity-70">All saved dates and multi-page Study Sheets inside this project.</p>
+        </div>
+        <button type="button" onclick="exportAllNotesMd()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Export All .md</button>
+      </div>
+      <div id="notesHistoryList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    </div>
+  </main>
+
+  <!-- FLOATING AI CHAT BUTTON -->
+  <button type="button" onclick="toggleChatDrawer()" class="fixed bottom-4 right-4 z-40 px-4 py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-sky-500 text-white text-xs font-bold shadow-lg hover:scale-105 transition">
+    🤖 StudyAgent Chat
+  </button>
+
+  <!-- AI CHAT DRAWER -->
+  <div id="chatDrawer" class="hidden fixed bottom-20 right-4 z-50 w-[92vw] max-w-sm rounded-2xl theme-card border shadow-2xl flex flex-col overflow-hidden h-[420px]">
+    <div class="px-4 py-2.5 bg-indigo-600 text-white flex items-center justify-between">
+      <span class="text-xs font-bold">StudyAgent AI Tutor</span>
+      <button type="button" onclick="toggleChatDrawer()" class="text-sm font-bold">✕</button>
+    </div>
+    <div id="chatMessages" class="flex-1 p-3 overflow-y-auto space-y-2 text-xs">
+      <div class="p-2.5 rounded-xl bg-indigo-50 text-slate-800">Hi! Ask me to quiz you, explain a concept, or check today's study plan.</div>
+    </div>
+    <form onsubmit="sendChatMessage(event)" class="p-2 border-t border-slate-200 flex gap-1.5 bg-white">
+      <input id="chatInput" type="text" placeholder="Ask anything..." class="flex-1 px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+      <button type="submit" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Send</button>
+    </form>
+  </div>
+
+  <!-- FOCUS TIMER DRAWER -->
+  <div id="timerDrawer" class="hidden fixed top-16 right-4 z-50 w-64 rounded-2xl theme-card border shadow-xl p-4 space-y-3">
+    <div class="flex items-center justify-between">
+      <span class="text-xs font-bold">Focus Timer</span>
+      <button type="button" onclick="toggleTimerDrawer()" class="text-xs font-bold">✕</button>
+    </div>
+    <div id="timerDisplay" class="text-3xl font-extrabold text-center tracking-wider text-indigo-600">25:00</div>
+    <div class="flex items-center justify-center gap-2">
+      <button type="button" id="timerStartBtn" onclick="toggleTimerRun()" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Start</button>
+      <button type="button" onclick="resetTimer()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold">Reset</button>
+    </div>
+    <p class="text-[10px] text-center opacity-70">Finish a session to earn <strong>+25 🪙 tokens</strong>.</p>
+  </div>
+
+  <!-- SETTINGS & TOKEN VAULT MODAL -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-white text-slate-900 shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <h3 class="text-sm font-bold">Settings & Token Vault</h3>
+        <button type="button" onclick="closeSettingsModal()" class="text-sm font-bold text-slate-500 hover:text-slate-900">✕</button>
+      </div>
+      <div class="p-5 space-y-4 max-h-[75vh] overflow-y-auto text-xs">
+        <!-- Themes -->
+        <div>
+          <label class="block font-bold mb-2">App Theme</label>
+          <div class="grid grid-cols-5 gap-2">
+            <button type="button" onclick="setAppTheme('light')" class="p-2 rounded-xl border border-slate-300 bg-slate-50 text-slate-800 font-semibold">Light</button>
+            <button type="button" onclick="setAppTheme('ocean')" class="p-2 rounded-xl border border-blue-300 bg-blue-50 text-blue-900 font-semibold">Ocean</button>
+            <button type="button" onclick="setAppTheme('warm')" class="p-2 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 font-semibold">Warm</button>
+            <button type="button" onclick="setAppTheme('sage')" class="p-2 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 font-semibold">Sage</button>
+            <button type="button" onclick="setAppTheme('dark')" class="p-2 rounded-xl border border-slate-700 bg-slate-800 text-white font-semibold">Dark</button>
+          </div>
+        </div>
+        <!-- Study Preferences -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold mb-1">Daily Study Goal (hrs)</label>
+            <input id="settingDailyGoal" type="number" min="1" max="12" value="4" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Focus Timer (mins)</label>
+            <input id="settingTimerMins" type="number" min="5" max="90" value="25" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+        </div>
+        <!-- Token Vault -->
+        <div class="rounded-xl bg-amber-50 border border-amber-200 p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-amber-900">🪙 Token Vault Balance</span>
+            <span id="vaultTokens" class="font-extrabold text-amber-800 text-sm">120</span>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="redeemReward('15-min Break Pass', 30)" class="px-2.5 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-900 font-semibold hover:bg-amber-100">☕ Break Pass (30🪙)</button>
+            <button type="button" onclick="redeemReward('Sunday Rest Badge', 50)" class="px-2.5 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-900 font-semibold hover:bg-amber-100">🏆 Rest Badge (50🪙)</button>
+          </div>
+        </div>
+      </div>
+      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex justify-end gap-2">
+        <button type="button" onclick="saveSettings()" class="px-4 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AUTH MODAL (Login / Sign Up) -->
+  <div id="authModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-white text-slate-900 shadow-2xl border border-slate-200 p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 id="authTitle" class="text-sm font-bold">Log in to StudyAgent AI</h3>
+        <button type="button" onclick="closeAuthModal()" class="text-sm font-bold text-slate-500">✕</button>
+      </div>
+      <form onsubmit="submitAuth(event)" class="space-y-2.5 text-xs">
+        <input id="authName" type="text" placeholder="Full Name" class="hidden w-full px-3 py-2 rounded-xl border border-slate-300" />
+        <input id="authEmail" type="email" required placeholder="Email address" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        <input id="authPassword" type="password" required placeholder="Password" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        <button type="submit" id="authSubmitBtn" class="w-full py-2 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-700">Log in</button>
+      </form>
+      <p class="text-[11px] text-center text-slate-600">
+        <span id="authToggleText">Don't have an account?</span>
+        <button type="button" onclick="toggleAuthMode()" id="authToggleBtn" class="font-bold text-indigo-600 hover:underline">Sign up</button>
+      </p>
+    </div>
+  </div>
+
+  <!-- ADD / EDIT BLOCK MODAL -->
+  <div id="blockModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-white text-slate-900 shadow-2xl border border-slate-200 p-5 space-y-3 text-xs">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold">Study Block</h3>
+        <button type="button" onclick="closeBlockModal()" class="text-sm font-bold text-slate-500">✕</button>
+      </div>
+      <input id="blockTitleInput" type="text" placeholder="Topic (e.g. Python Loops)" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+      <div class="grid grid-cols-2 gap-2">
+        <input id="blockTimeInput" type="time" value="09:00" class="px-3 py-2 rounded-xl border border-slate-300" />
+        <input id="blockHoursInput" type="number" step="0.5" min="0.5" max="8" value="1.5" class="px-3 py-2 rounded-xl border border-slate-300" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="saveBlockModal()" class="px-4 py-1.5 rounded-xl bg-indigo-600 text-white font-semibold">Save Block</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-lg"></div>
+
+  <script>
+    const STORAGE_KEY = 'studyagent_ai_state_v4';
+    const todayIso = new Date().toISOString().slice(0, 10);
+
+    let state = {
+      theme: 'light',
+      tokens: 120,
+      dailyGoal: 4,
+      timerMins: 25,
+      selectedDate: todayIso,
+      user: null,
+      blocks: [
+        { id: 'b1', date: todayIso, time: '09:00', hours: 1.5, title: 'Python — Core Concepts & Loops', status: 'planned' },
+        { id: 'b2', date: todayIso, time: '11:00', hours: 1.0, title: 'C++ — Pointers & Practice Recall', status: 'done' }
+      ],
+      notes: {},
+      pageStyle: 'lined',
+      pageColor: '#ffffff'
+    };
+
+    let activePageIndex = 0;
+    let currentTool = 'type'; // 'type' | 'pen' | 'highlight'
+    let inkColor = '#0f172a';
+    let isDrawing = false;
+    let currentPdfUrl = null;
+    let authMode = 'login';
+    let editingBlockId = null;
+    let timerSeconds = 25 * 60;
+    let timerInterval = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+        }
+      } catch (e) {}
+      ensureDatePages(state.selectedDate);
+      timerSeconds = (state.timerMins || 25) * 60;
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function ensureDatePages(dateStr) {
+      if (!state.notes[dateStr] || !Array.isArray(state.notes[dateStr]) || state.notes[dateStr].length === 0) {
+        state.notes[dateStr] = [{ text: '', ink: '' }];
+      }
+      if (activePageIndex >= state.notes[dateStr].length) {
+        activePageIndex = state.notes[dateStr].length - 1;
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    // Tabs
+    function switchTab(tab) {
+      document.getElementById('view-dashboard').classList.toggle('hidden', tab !== 'dashboard');
+      document.getElementById('view-notes').classList.toggle('hidden', tab !== 'notes');
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = active
+          ? 'tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-indigo-700 shadow-sm'
+          : 'tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900';
+      });
+      if (tab === 'notes') renderNotesHistory();
+    }
+
+    // Theme
+    function setAppTheme(theme) {
+      state.theme = theme;
+      document.body.setAttribute('data-theme', theme);
+      saveState();
+    }
+
+    // Calendar (Sun-Sat)
+    function renderCalendar() {
+      const container = document.getElementById('weekCalendar');
+      const sel = new Date(state.selectedDate + 'T00:00:00');
+      const sunday = new Date(sel);
+      sunday.setDate(sel.getDate() - sel.getDay());
+      const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      document.getElementById('selectedDateLabel').textContent = sel.toDateString();
+
+      container.innerHTML = days.map((dName, i) => {
+        const dt = new Date(sunday);
+        dt.setDate(sunday.getDate() + i);
+        const iso = dt.toISOString().slice(0, 10);
+        const isSelected = iso === state.selectedDate;
+        const isToday = iso === todayIso;
+        return `<button type="button" onclick="selectDate('${iso}')" class="p-2 rounded-xl border text-center transition ${
+          isSelected
+            ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+            : isToday
+              ? 'bg-indigo-50 text-indigo-700 border-indigo-300'
+              : 'bg-white/80 text-slate-700 border-slate-200 hover:bg-slate-100'
+        }">
+          <div class="text-[10px] font-semibold opacity-80">${dName}</div>
+          <div class="text-sm font-bold">${dt.getDate()}</div>
+        </button>`;
+      }).join('');
+    }
+
+    function selectDate(iso) {
+      state.selectedDate = iso;
+      activePageIndex = 0;
+      ensureDatePages(iso);
+      saveState();
+      renderAll();
+    }
+
+    function shiftWeek(delta) {
+      const dt = new Date(state.selectedDate + 'T00:00:00');
+      dt.setDate(dt.getDate() + delta);
+      selectDate(dt.toISOString().slice(0, 10));
+    }
+
+    function goToday() { selectDate(todayIso); }
+
+    // Blocks
+    function renderBlocks() {
+      const list = document.getElementById('blocksList');
+      const dayBlocks = state.blocks.filter(b => b.date === state.selectedDate);
+      const totalHrs = dayBlocks.reduce((s, b) => s + Number(b.hours || 0), 0);
+      const doneCount = dayBlocks.filter(b => b.status === 'done').length;
+      document.getElementById('statPlanned').textContent = `${totalHrs}h`;
+      document.getElementById('statDone').textContent = String(doneCount);
+      document.getElementById('statGoal').textContent = `${state.dailyGoal}h`;
+
+      if (dayBlocks.length === 0) {
+        list.innerHTML = `<div class="p-4 text-center text-xs text-slate-500 border border-dashed rounded-xl">No blocks yet for this date. Click <strong>+ Add Block</strong> to schedule one.</div>`;
+        return;
+      }
+
+      list.innerHTML = dayBlocks.map(b => `
+        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border ${b.status === 'done' ? 'bg-emerald-50/70 border-emerald-200' : 'bg-white border-slate-200'}">
+          <div class="min-w-0">
+            <div class="text-xs font-bold ${b.status === 'done' ? 'line-through text-emerald-800' : 'text-slate-800'} truncate">${b.title}</div>
+            <div class="text-[11px] text-slate-500">${b.time} • ${b.hours}h</div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" onclick="toggleBlockDone('${b.id}')" class="px-2 py-1 rounded-lg text-[11px] font-semibold ${b.status === 'done' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-emerald-100'}">${b.status === 'done' ? 'Done ✓' : 'Complete'}</button>
+            <button type="button" onclick="deleteBlock('${b.id}')" class="px-1.5 py-1 rounded-lg text-rose-500 hover:bg-rose-50 text-xs">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function toggleBlockDone(id) {
+      const b = state.blocks.find(x => x.id === id);
+      if (!b) return;
+      if (b.status !== 'done') {
+        b.status = 'done';
+        state.tokens += 10;
+        showToast('Block completed! +10 🪙 tokens');
+      } else {
+        b.status = 'planned';
+      }
+      saveState();
+      renderAll();
+    }
+
+    function deleteBlock(id) {
+      state.blocks = state.blocks.filter(b => b.id !== id);
+      saveState();
+      renderBlocks();
+    }
+
+    function openAddBlockModal() {
+      editingBlockId = null;
+      document.getElementById('blockTitleInput').value = '';
+      document.getElementById('blockModal').classList.remove('hidden');
+    }
+
+    function closeBlockModal() {
+      document.getElementById('blockModal').classList.add('hidden');
+    }
+
+    function saveBlockModal() {
+      const title = document.getElementById('blockTitleInput').value.trim();
+      if (!title) return;
+      const time = document.getElementById('blockTimeInput').value || '09:00';
+      const hours = parseFloat(document.getElementById('blockHoursInput').value) || 1.5;
+      state.blocks.push({ id: 'b-' + Date.now(), date: state.selectedDate, time, hours, title, status: 'planned' });
+      saveState();
+      closeBlockModal();
+      renderBlocks();
+      showToast('Study block added');
+    }
+
+    // Multi-page Study Sheet
+    function renderCurrentNotePage() {
+      ensureDatePages(state.selectedDate);
+      const pages = state.notes[state.selectedDate];
+      const page = pages[activePageIndex];
+      document.getElementById('pageIndicator').textContent = `Page ${activePageIndex + 1} / ${pages.length}`;
+      document.getElementById('noteTextarea').value = page.text || '';
+      document.getElementById('pageStyleSelect').value = state.pageStyle || 'lined';
+      applyPaperAppearance();
+      resizeAndRedrawCanvas();
+    }
+
+    function applyPaperAppearance() {
+      const paper = document.getElementById('notepadPaper');
+      const textarea = document.getElementById('noteTextarea');
+      paper.classList.remove('paper-lined', 'paper-grid', 'paper-dots', 'paper-blank');
+      paper.classList.add('paper-' + (state.pageStyle || 'lined'));
+      paper.style.backgroundColor = state.pageColor || '#ffffff';
+      const isDark = state.pageColor === '#1e293b';
+      textarea.classList.toggle('text-slate-100', isDark);
+      textarea.classList.toggle('text-slate-800', !isDark);
+    }
+
+    function setPageStyle(style) {
+      state.pageStyle = style;
+      saveState();
+      applyPaperAppearance();
+    }
+
+    function setPageColor(color) {
+      state.pageColor = color;
+      saveState();
+      applyPaperAppearance();
+    }
+
+    function saveCurrentNoteText() {
+      ensureDatePages(state.selectedDate);
+      state.notes[state.selectedDate][activePageIndex].text = document.getElementById('noteTextarea').value;
+      saveState();
+    }
+
+    function addNotePage() {
+      ensureDatePages(state.selectedDate);
+      state.notes[state.selectedDate].push({ text: '', ink: '' });
+      activePageIndex = state.notes[state.selectedDate].length - 1;
+      saveState();
+      renderCurrentNotePage();
+      showToast(`Added Page ${activePageIndex + 1}`);
+    }
+
+    function prevNotePage() {
+      if (activePageIndex > 0) {
+        activePageIndex--;
+        renderCurrentNotePage();
+      }
+    }
+
+    function nextNotePage() {
+      ensureDatePages(state.selectedDate);
+      if (activePageIndex < state.notes[state.selectedDate].length - 1) {
+        activePageIndex++;
+        renderCurrentNotePage();
+      }
+    }
+
+    function toggleSheetFullscreen() {
+      const card = document.getElementById('studySheetCard');
+      const btn = document.getElementById('fullscreenBtn');
+      const isFull = card.classList.toggle('sheet-fullscreen');
+      btn.textContent = isFull ? '🗗 Exit Full Screen' : '⛶ Full Screen';
+      setTimeout(resizeAndRedrawCanvas, 60);
+    }
+
+    // Formatting
+    function insertFormat(type) {
+      const ta = document.getElementById('noteTextarea');
+      const start = ta.selectionStart;
+      const end = ta.selectionEnd;
+      const sel = ta.value.slice(start, end) || 'text';
+      let insert = sel;
+      if (type === 'bold') insert = `**${sel}**`;
+      if (type === 'italic') insert = `*${sel}*`;
+      if (type === 'h1') insert = `\n# ${sel}\n`;
+      if (type === 'h2') insert = `\n## ${sel}\n`;
+      if (type === 'h3') insert = `\n### ${sel}\n`;
+      if (type === 'bullet') insert = `\n- ${sel}`;
+      ta.setRangeText(insert, start, end, 'end');
+      ta.focus();
+      saveCurrentNoteText();
+    }
+
+    // Pen & Highlighters
+    function toggleSheetTool(tool) {
+      currentTool = currentTool === tool ? 'type' : tool;
+      updateToolButtons();
+    }
+
+    function setInkColor(color, tool) {
+      inkColor = color;
+      currentTool = tool;
+      updateToolButtons();
+    }
+
+    function updateToolButtons() {
+      const canvas = document.getElementById('inkCanvas');
+      const penBtn = document.getElementById('toolPenBtn');
+      const hiBtn = document.getElementById('toolHighlightBtn');
+      canvas.classList.toggle('pointer-events-none', currentTool === 'type');
+      penBtn.classList.toggle('bg-indigo-600', currentTool === 'pen');
+      penBtn.classList.toggle('text-white', currentTool === 'pen');
+      hiBtn.classList.toggle('bg-amber-400', currentTool === 'highlight');
+      hiBtn.classList.toggle('text-slate-900', currentTool === 'highlight');
+    }
+
+    function resizeAndRedrawCanvas() {
+      const canvas = document.getElementById('inkCanvas');
+      const paper = document.getElementById('notepadPaper');
+      if (!canvas || !paper) return;
+      canvas.width = paper.clientWidth || 600;
+      canvas.height = paper.clientHeight || 340;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const inkData = state.notes[state.selectedDate]?.[activePageIndex]?.ink;
+      if (inkData) {
+        const img = new Image();
+        img.onload = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        img.src = inkData;
+      }
+    }
+
+    function clearCurrentInk() {
+      ensureDatePages(state.selectedDate);
+      state.notes[state.selectedDate][activePageIndex].ink = '';
+      saveState();
+      resizeAndRedrawCanvas();
+    }
+
+    function setupCanvasDrawing() {
+      const canvas = document.getElementById('inkCanvas');
+      const ctx = canvas.getContext('2d');
+      const getPos = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const pt = e.touches ? e.touches[0] : e;
+        return { x: pt.clientX - rect.left, y: pt.clientY - rect.top };
+      };
+      const start = (e) => {
+        if (currentTool === 'type') return;
+        isDrawing = true;
+        const { x, y } = getPos(e);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        if (currentTool === 'highlight') {
+          ctx.globalAlpha = 0.35;
+          ctx.lineWidth = 18;
+          ctx.strokeStyle = inkColor;
+        } else {
+          ctx.globalAlpha = 1;
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = state.pageColor === '#1e293b' ? '#f8fafc' : '#0f172a';
+        }
+      };
+      const move = (e) => {
+        if (!isDrawing) return;
+        e.preventDefault();
+        const { x, y } = getPos(e);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+      };
+      const end = () => {
+        if (!isDrawing) return;
+        isDrawing = false;
+        ctx.globalAlpha = 1;
+        state.notes[state.selectedDate][activePageIndex].ink = canvas.toDataURL('image/png');
+        saveState();
+      };
+      canvas.addEventListener('mousedown', start);
+      canvas.addEventListener('mousemove', move);
+      window.addEventListener('mouseup', end);
+      canvas.addEventListener('touchstart', start, { passive: false });
+      canvas.addEventListener('touchmove', move, { passive: false });
+      window.addEventListener('touchend', end);
+    }
+
+    // PDF Viewer
+    function handlePdfUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      if (currentPdfUrl) URL.revokeObjectURL(currentPdfUrl);
+      currentPdfUrl = URL.createObjectURL(file);
+      document.getElementById('pdfFileName').textContent = file.name;
+      document.getElementById('pdfObject').setAttribute('data', currentPdfUrl);
+      document.getElementById('pdfViewerPanel').classList.remove('hidden');
+      setTimeout(resizeAndRedrawCanvas, 80);
+      showToast(`Opened ${file.name}`);
+      event.target.value = '';
+    }
+
+    function openPdfInNewTab() {
+      if (currentPdfUrl) window.open(currentPdfUrl, '_blank', 'noopener,noreferrer');
+    }
+
+    function closePdfViewer() {
+      document.getElementById('pdfObject').setAttribute('data', '');
+      document.getElementById('pdfViewerPanel').classList.add('hidden');
+      if (currentPdfUrl) {
+        URL.revokeObjectURL(currentPdfUrl);
+        currentPdfUrl = null;
+      }
+      setTimeout(resizeAndRedrawCanvas, 80);
+    }
+
+    // Export .md
+    function downloadTextFile(filename, content) {
+      const blob = new Blob([content], { type: 'text/markdown' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportCurrentNotesMd() {
+      const pages = state.notes[state.selectedDate] || [];
+      const md = `# StudyAgent Notes — ${state.selectedDate}\n\n` +
+        pages.map((p, i) => `## Page ${i + 1}\n\n${p.text || '*(empty)*'}`).join('\n\n---\n\n');
+      downloadTextFile(`study-notes-${state.selectedDate}.md`, md);
+      showToast('Exported .md file');
+    }
+
+    function exportAllNotesMd() {
+      const dates = Object.keys(state.notes).sort();
+      const md = dates.map(d => {
+        const pages = state.notes[d] || [];
+        return `# ${d}\n\n` + pages.map((p, i) => `## Page ${i + 1}\n\n${p.text || ''}`).join('\n\n');
+      }).join('\n\n===\n\n');
+      downloadTextFile('studyagent-all-notes.md', md);
+      showToast('Exported all notes as .md');
+    }
+
+    // Notes History
+    function renderNotesHistory() {
+      const list = document.getElementById('notesHistoryList');
+      const dates = Object.keys(state.notes).sort().reverse();
+      list.innerHTML = dates.map(d => {
+        const pages = state.notes[d] || [];
+        const preview = (pages[0]?.text || 'No text yet').slice(0, 120);
+        return `<div class="theme-card rounded-2xl border p-4 shadow-sm flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold">${d}</span>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-semibold">${pages.length} page(s)</span>
+          </div>
+          <p class="text-xs opacity-75 line-clamp-3">${preview}</p>
+          <button type="button" onclick="selectDate('${d}'); switchTab('dashboard');" class="mt-auto text-left text-xs font-semibold text-indigo-600 hover:underline">Open in Study Sheet →</button>
+        </div>`;
+      }).join('');
+    }
+
+    // Settings & Token Vault
+    function openSettingsModal() {
+      document.getElementById('settingDailyGoal').value = state.dailyGoal;
+      document.getElementById('settingTimerMins').value = state.timerMins;
+      document.getElementById('vaultTokens').textContent = state.tokens;
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
+
+    function saveSettings() {
+      state.dailyGoal = parseFloat(document.getElementById('settingDailyGoal').value) || 4;
+      state.timerMins = parseInt(document.getElementById('settingTimerMins').value, 10) || 25;
+      timerSeconds = state.timerMins * 60;
+      saveState();
+      closeSettingsModal();
+      renderAll();
+      showToast('Settings saved');
+    }
+
+    function redeemReward(name, cost) {
+      if (state.tokens < cost) {
+        showToast('Not enough tokens yet!');
+        return;
+      }
+      state.tokens -= cost;
+      saveState();
+      renderAll();
+      document.getElementById('vaultTokens').textContent = state.tokens;
+      showToast(`Redeemed: ${name}`);
+    }
+
+    // Auth Modal
+    function openAuthModal() { document.getElementById('authModal').classList.remove('hidden'); }
+    function closeAuthModal() { document.getElementById('authModal').classList.add('hidden'); }
+    function toggleAuthMode() {
+      authMode = authMode === 'login' ? 'signup' : 'login';
+      const isSignup = authMode === 'signup';
+      document.getElementById('authTitle').textContent = isSignup ? 'Create StudyAgent Account' : 'Log in to StudyAgent AI';
+      document.getElementById('authName').classList.toggle('hidden', !isSignup);
+      document.getElementById('authSubmitBtn').textContent = isSignup ? 'Sign up' : 'Log in';
+      document.getElementById('authToggleText').textContent = isSignup ? 'Already have an account?' : "Don't have an account?";
+      document.getElementById('authToggleBtn').textContent = isSignup ? 'Log in' : 'Sign up';
+    }
+    function submitAuth(e) {
+      e.preventDefault();
+      const email = document.getElementById('authEmail').value.trim();
+      const name = document.getElementById('authName').value.trim() || email.split('@')[0];
+      state.user = { name, email };
+      saveState();
+      closeAuthModal();
+      renderAll();
+      showToast(`Welcome, ${name}!`);
+    }
+
+    // Timer
+    function toggleTimerDrawer() { document.getElementById('timerDrawer').classList.toggle('hidden'); }
+    function updateTimerUi() {
+      const m = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+      const s = String(timerSeconds % 60).padStart(2, '0');
+      document.getElementById('timerDisplay').textContent = `${m}:${s}`;
+      document.getElementById('headerTimer').textContent = `${m}:${s}`;
+    }
+    function toggleTimerRun() {
+      const btn = document.getElementById('timerStartBtn');
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        btn.textContent = 'Start';
+      } else {
+        btn.textContent = 'Pause';
+        timerInterval = setInterval(() => {
+          if (timerSeconds > 0) {
+            timerSeconds--;
+            updateTimerUi();
+          } else {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            btn.textContent = 'Start';
+            state.tokens += 25;
+            saveState();
+            renderAll();
+            showToast('Focus session done! +25 🪙 tokens');
+          }
+        }, 1000);
+      }
+    }
+    function resetTimer() {
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+      timerSeconds = (state.timerMins || 25) * 60;
+      document.getElementById('timerStartBtn').textContent = 'Start';
+      updateTimerUi();
+    }
+
+    // Chat
+    function toggleChatDrawer() { document.getElementById('chatDrawer').classList.toggle('hidden'); }
+    function sendChatMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById('chatInput');
+      const msg = input.value.trim();
+      if (!msg) return;
+      const box = document.getElementById('chatMessages');
+      box.innerHTML += `<div class="p-2.5 rounded-xl bg-slate-900 text-white ml-8">${msg}</div>`;
+      const reply = msg.toLowerCase().includes('quiz')
+        ? 'Quick recall check: 1) Explain the core idea in one sentence. 2) Name one common mistake. 3) Write a small example in your Study Sheet.'
+        : `Got it! Keep working on today's blocks (${state.selectedDate}) and jot key takeaways on Page ${activePageIndex + 1}.`;
+      box.innerHTML += `<div class="p-2.5 rounded-xl bg-indigo-50 text-slate-800 mr-8">${reply}</div>`;
+      box.scrollTop = box.scrollHeight;
+      input.value = '';
+    }
+
+    function renderAll() {
+      document.body.setAttribute('data-theme', state.theme || 'light');
+      document.getElementById('headerTokens').textContent = state.tokens;
+      document.getElementById('authBtn').textContent = state.user ? state.user.name : 'Log in';
+      renderCalendar();
+      renderBlocks();
+      renderCurrentNotePage();
+      updateTimerUi();
+    }
+
+    window.addEventListener('resize', resizeAndRedrawCanvas);
+    window.onload = function () {
+      loadState();
+      setupCanvasDrawing();
+      renderAll();
+    };
+  </script>
+</body>
+</html>

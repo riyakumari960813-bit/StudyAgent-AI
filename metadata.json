@@ -1,0 +1,6 @@
+{
+  "name": "StudyAgent AI",
+  "description": "Plan your daily study timetable, focus with a timed reward loop, write multi-page notes with vector ink and side-by-side PDFs, and study with a Gemini-powered AI tutor.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

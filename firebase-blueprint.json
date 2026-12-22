@@ -1,0 +1,273 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Private authenticated user settings, token balance, and study preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["light", "ocean", "warm", "sage", "dark"]
+        },
+        "dailyGoalHours": {
+          "type": "number",
+          "description": "Daily target study hours between 0.5 and 16."
+        },
+        "timerMinutes": {
+          "type": "integer",
+          "description": "Default focus session duration in minutes between 5 and 120."
+        },
+        "tokens": {
+          "type": "integer",
+          "description": "Current StudyAgent reward token balance."
+        },
+        "paperStyle": {
+          "type": "string",
+          "enum": ["lined", "grid", "dots", "blank"]
+        },
+        "paperColor": {
+          "type": "string",
+          "enum": ["#ffffff", "#fefce8", "#f0f9ff", "#f0fdf4", "#fff1f2", "#1e293b"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "theme", "dailyGoalHours", "timerMinutes", "tokens", "paperStyle", "paperColor", "createdAt", "updatedAt"]
+    },
+    "StudyBlock": {
+      "title": "Study Block",
+      "description": "A scheduled timetable study block for a specific date.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "maxLength": 10
+        },
+        "time": {
+          "type": "string",
+          "pattern": "^[0-9]{2}:[0-9]{2}$",
+          "maxLength": 5
+        },
+        "hours": {
+          "type": "number",
+          "description": "Block duration in hours between 0.25 and 12."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "status": {
+          "type": "string",
+          "enum": ["planned", "done", "missed"]
+        },
+        "rewardClaimed": {
+          "type": "boolean"
+        },
+        "penaltyApplied": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "date", "time", "hours", "title", "subject", "status", "rewardClaimed", "createdAt", "updatedAt"]
+    },
+    "NotePage": {
+      "title": "Note Page",
+      "description": "A single page of a multi-page Study Sheet for a specific date with markdown content and normalized vector ink paths.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "maxLength": 10
+        },
+        "pageNumber": {
+          "type": "integer"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 50000
+        },
+        "inkPaths": {
+          "type": "string",
+          "maxLength": 80000
+        },
+        "paperStyle": {
+          "type": "string",
+          "enum": ["lined", "grid", "dots", "blank"]
+        },
+        "paperColor": {
+          "type": "string",
+          "enum": ["#ffffff", "#fefce8", "#f0f9ff", "#f0fdf4", "#fff1f2", "#1e293b"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "date", "pageNumber", "title", "content", "inkPaths", "paperStyle", "paperColor", "createdAt", "updatedAt"]
+    },
+    "Redemption": {
+      "title": "Reward Redemption",
+      "description": "An append-only record of a redeemed Token Vault reward.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "rewardName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "cost": {
+          "type": "integer"
+        },
+        "redeemedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "rewardName", "cost", "redeemedAt"]
+    },
+    "FocusSession": {
+      "title": "Focus Session",
+      "description": "An append-only record of a completed focus timer session.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "maxLength": 10
+        },
+        "durationMinutes": {
+          "type": "integer"
+        },
+        "tokensEarned": {
+          "type": "integer"
+        },
+        "completedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "date", "durationMinutes", "tokensEarned", "completedAt"]
+    },
+    "ChatMessage": {
+      "title": "AI Tutor Chat Message",
+      "description": "A saved conversation message between the user and the StudyAgent AI tutor.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "assistant"]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 12000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "role", "text", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile, preferences, and token balance."
+    },
+    "/users/{userId}/blocks/{blockId}": {
+      "schema": { "$ref": "#/entities/StudyBlock" },
+      "description": "User's scheduled daily study timetable blocks."
+    },
+    "/users/{userId}/notePages/{pageId}": {
+      "schema": { "$ref": "#/entities/NotePage" },
+      "description": "User's multi-page Study Sheet notes and normalized vector ink paths."
+    },
+    "/users/{userId}/redemptions/{redemptionId}": {
+      "schema": { "$ref": "#/entities/Redemption" },
+      "description": "Append-only log of Token Vault reward redemptions."
+    },
+    "/users/{userId}/focusSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/FocusSession" },
+      "description": "Append-only log of completed focus timer sessions."
+    },
+    "/users/{userId}/chatMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "User's saved StudyAgent AI tutor chat history."
+    }
+  }
+}
