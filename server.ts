@@ -65,15 +65,53 @@ app.use('/api', (req, res, next) => {
   next();
 });
 
+let cachedAiClient: GoogleGenAI | null = null;
+let cachedAiKey = '';
+
 function getAiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     throw new Error('GEMINI_API_KEY is not configured in the server environment. Please configure it in Settings > Secrets.');
   }
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-  });
+  if (!cachedAiClient || cachedAiKey !== apiKey) {
+    cachedAiClient = new GoogleGenAI({
+      apiKey,
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    });
+    cachedAiKey = apiKey;
+  }
+  return cachedAiClient;
+}
+
+const NOTE_CONTEXT_RE = /\b(note|notes|page|sheet|summari[sz]e|quiz|above|this|these|highlight|written|pdf|document|chapter|lesson|topic)\b/i;
+const SCHEDULE_CONTEXT_RE = /\b(timetable|schedule|plan|block|today|next|focus|routine|hour|hours|time|goal|done|missed|pending)\b/i;
+
+function compactText(input: string, maxChars: number): string {
+  return input.replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, maxChars);
+}
+
+function sanitizeHistory(raw: unknown, maxTurns: number, maxCharsPerTurn: number): ChatHistoryTurn[] {
+  if (!Array.isArray(raw)) return [];
+  const cleaned: ChatHistoryTurn[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const role = (item as { role?: unknown }).role === 'assistant' ? 'assistant' : 'user';
+    const text = compactText(String((item as { text?: unknown }).text ?? ''), maxCharsPerTurn);
+    if (!text) continue;
+    if (cleaned.length > 0 && cleaned[cleaned.length - 1].role === role) {
+      cleaned[cleaned.length - 1] = {
+        role,
+        text: `${cleaned[cleaned.length - 1].text}\n${text}`.slice(-maxCharsPerTurn),
+      };
+    } else {
+      cleaned.push({ role, text });
+    }
+  }
+  const sliced = cleaned.slice(-maxTurns);
+  while (sliced.length > 0 && sliced[0].role === 'assistant') {
+    sliced.shift();
+  }
+  return sliced;
 }
 
 function getApiErrorInfo(err: unknown): { status: number; message: string } {
@@ -155,53 +193,62 @@ app.post('/api/chat', async (req: Request, res: Response) => {
         ? 'Act like a focused exam coach: prioritize high-yield facts, definitions, formulas, and likely test traps.'
         : toneMode === 'simple'
           ? 'Explain like teaching a complete beginner: plain words, everyday analogies, zero jargon without explaining it first.'
-          : 'Act like a sharp, encouraging, practical study tutor.';
+          : 'Act like a sharp, accurate, encouraging study tutor.';
 
     const lengthGuidance =
       lengthMode === 'short'
         ? 'Keep answers ultra-concise (3–6 short bullet points or under 100 words unless asked for more).'
         : lengthMode === 'detailed'
           ? 'Give a thorough step-by-step explanation with clear headings, worked examples, and key takeaways.'
-          : 'Give clear, concise, well-structured Markdown answers with one minimal example when explaining concepts.';
+          : 'Give direct, well-structured Markdown answers with one short example when helpful.';
 
     const ctx = body.context ?? {};
-    const contextLines: string[] = [`Selected date: ${ctx.selectedDate || 'today'}`];
-    if (includeTimetable) {
+    const wantsNotes = NOTE_CONTEXT_RE.test(userMessage);
+    const wantsSchedule = SCHEDULE_CONTEXT_RE.test(userMessage);
+    const contextLines: string[] = [];
+
+    if (includeTimetable && (wantsSchedule || speed !== 'fast')) {
       const blocksText = Array.isArray(ctx.blocks) && ctx.blocks.length > 0
         ? ctx.blocks
-            .slice(0, 15)
+            .slice(0, speed === 'fast' ? 8 : 15)
             .map((b) => `- ${b.time} (${b.hours}h) [${b.status}] ${b.subject ? `${b.subject}: ` : ''}${b.title}`)
             .join('\n')
-        : 'No study blocks scheduled for this date yet.';
-      contextLines.push(`Daily study goal: ${ctx.dailyGoalHours ?? 4} hours`);
-      contextLines.push(`Today's timetable:\n${blocksText}`);
+        : 'No study blocks scheduled yet.';
+      contextLines.push(`Date: ${ctx.selectedDate || 'today'} | Daily goal: ${ctx.dailyGoalHours ?? 4}h`);
+      contextLines.push(`Timetable:\n${blocksText}`);
     }
-    if (includeNotes) {
-      const noteSnippet = typeof ctx.activePageContent === 'string' && ctx.activePageContent.trim()
-        ? ctx.activePageContent.slice(0, speed === 'fast' ? 3500 : 8000)
-        : '(Active study sheet page is currently empty.)';
-      contextLines.push(
-        `Active Study Sheet (Page ${ctx.activePageNumber ?? 1}${ctx.activePageTitle ? ` — ${ctx.activePageTitle}` : ''}):\n${noteSnippet}`
-      );
+
+    if (includeNotes && typeof ctx.activePageContent === 'string' && ctx.activePageContent.trim()) {
+      const noteLimit = wantsNotes
+        ? (speed === 'fast' ? 3500 : 8000)
+        : (speed === 'fast' ? 1200 : 4000);
+      if (wantsNotes || speed !== 'fast' || ctx.activePageContent.trim().length <= 1500) {
+        const noteSnippet = compactText(ctx.activePageContent, noteLimit);
+        contextLines.push(
+          `Active Study Sheet (Page ${ctx.activePageNumber ?? 1}${ctx.activePageTitle ? ` — ${ctx.activePageTitle}` : ''}):\n${noteSnippet}`
+        );
+      }
     }
 
     const systemInstruction = [
-      'You are StudyAgent embedded in a personal study workspace.',
+      'You are StudyAgent, an accurate personal study tutor.',
       toneGuidance,
       lengthGuidance,
+      'Accuracy rules: Answer directly and verify math steps, formulas, code syntax, dates, and definitions before writing them. If a question is ambiguous or missing details, briefly ask or state what is missing instead of guessing. Only use the study sheet or timetable context when it is relevant to the question—never let unrelated notes alter a general factual answer.',
       'When asked to quiz the learner, write 3–5 concrete questions with answers in a compact "Answers" section at the bottom.',
       customInstruction ? `User preference: ${customInstruction}` : '',
-      '',
+      contextLines.length > 0 ? '' : '',
       ...contextLines,
     ].filter(Boolean).join('\n');
 
-    const historyLimit = speed === 'fast' ? 6 : 10;
-    const history = Array.isArray(body.history) ? body.history.slice(-historyLimit) : [];
+    const historyLimit = speed === 'fast' ? 4 : speed === 'balanced' ? 8 : 12;
+    const historyCharLimit = speed === 'fast' ? 1200 : 2500;
+    const history = sanitizeHistory(body.history, historyLimit, historyCharLimit);
     const formattedInput = history.length > 0
       ? [
           ...history.map((turn) => ({
             type: turn.role === 'user' ? ('user_input' as const) : ('model_output' as const),
-            content: [{ type: 'text' as const, text: String(turn.text).slice(0, 3000) }],
+            content: [{ type: 'text' as const, text: turn.text }],
           })),
           {
             type: 'user_input' as const,
@@ -212,15 +259,18 @@ app.post('/api/chat', async (req: Request, res: Response) => {
 
     const ai = getAiClient();
 
-    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
     res.setHeader('Cache-Control', 'no-cache, no-transform');
     res.setHeader('Connection', 'keep-alive');
     res.setHeader('X-Accel-Buffering', 'no');
     res.flushHeaders?.();
+    res.write(': connected\n\n');
 
     let clientClosed = false;
-    req.on('close', () => {
-      clientClosed = true;
+    res.on('close', () => {
+      if (!res.writableEnded) {
+        clientClosed = true;
+      }
     });
 
     const stream = await ai.interactions.create({
@@ -234,14 +284,19 @@ app.post('/api/chat', async (req: Request, res: Response) => {
       store: false,
     });
 
+    let emittedAny = false;
     for await (const event of stream) {
       if (clientClosed) break;
       if (event.event_type === 'step.delta' && event.delta.type === 'text' && event.delta.text) {
+        emittedAny = true;
         res.write(`data: ${JSON.stringify({ delta: event.delta.text })}\n\n`);
       }
     }
 
     if (!clientClosed) {
+      if (!emittedAny) {
+        res.write(`data: ${JSON.stringify({ error: 'No response generated. Please try rephrasing or switching Speed to Balanced.' })}\n\n`);
+      }
       res.write('data: [DONE]\n\n');
       res.end();
     }
@@ -249,7 +304,7 @@ app.post('/api/chat', async (req: Request, res: Response) => {
     const { status, message } = getApiErrorInfo(err);
     if (!res.headersSent) {
       res.status(status).json({ error: message });
-    } else {
+    } else if (!res.writableEnded) {
       res.write(`data: ${JSON.stringify({ error: message })}\n\n`);
       res.end();
     }

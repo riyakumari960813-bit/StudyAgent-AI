@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { memo, useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import {
@@ -66,6 +66,17 @@ const TONE_OPTIONS: Array<{ id: AiToneMode; label: string }> = [
   { id: 'simple', label: 'Simple' },
 ];
 
+const MessageBody = memo(function MessageBody({
+  isUser,
+  text,
+}: {
+  isUser: boolean;
+  text: string;
+}) {
+  if (isUser) return <>{text}</>;
+  return <ReactMarkdown remarkPlugins={[remarkGfm]}>{text}</ReactMarkdown>;
+});
+
 export function AiTutorDrawer({
   open,
   fullPageMode = false,
@@ -89,14 +100,18 @@ export function AiTutorDrawer({
   const [showPrefs, setShowPrefs] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState('');
+  const scrollRef = useRef<HTMLDivElement | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
   const editRef = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
-    if (!editingId) {
-      endRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (editingId) return;
+    const container = scrollRef.current;
+    const nearBottom = !container || container.scrollHeight - container.scrollTop - container.clientHeight < 180;
+    if (nearBottom) {
+      endRef.current?.scrollIntoView({ behavior: isStreaming ? 'auto' : 'smooth' });
     }
-  }, [messages.length, streamingText, open, editingId]);
+  }, [messages.length, streamingText, open, editingId, isStreaming]);
 
   useEffect(() => {
     if (editingId) {
@@ -149,7 +164,7 @@ export function AiTutorDrawer({
   const containerClass = isFullscreen
     ? 'fixed inset-0 z-50 w-screen h-[100dvh] rounded-none border-0'
     : fullPageMode
-      ? 'fixed inset-0 z-[45] w-screen h-[100dvh] rounded-none border-0 md:static md:z-auto md:w-full md:h-[calc(100vh-112px)] md:min-h-[560px] md:rounded-2xl md:border shadow-sm'
+      ? 'fixed inset-0 z-[45] w-screen h-[100dvh] rounded-none border-0 md:static md:z-auto md:w-full md:h-[calc(100vh-112px)] md:min-h-[560px] md:rounded-2xl md:border shadow-elevated'
       : 'fixed bottom-4 right-4 z-50 w-[94vw] max-w-md h-[560px] max-h-[84vh] rounded-xl border shadow-2xl';
 
   const wideContent = fullPageMode || isFullscreen;
@@ -176,10 +191,15 @@ export function AiTutorDrawer({
               <h2 className="text-sm sm:text-base font-extrabold font-display leading-tight truncate">
                 AI Tutor
               </h2>
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded theme-accent-soft text-[10px] font-semibold capitalize shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowPrefs((v) => !v)}
+                title="Change AI speed and style"
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded theme-accent-soft text-[10px] font-semibold capitalize shrink-0 hover:opacity-80 transition-opacity"
+              >
                 <Zap className="w-2.5 h-2.5" />
                 {aiPrefs.speed}
-              </span>
+              </button>
             </div>
             <p className="text-[11px] theme-muted truncate">
               {TONE_OPTIONS.find((t) => t.id === aiPrefs.tone)?.label} · {LENGTH_OPTIONS.find((l) => l.id === aiPrefs.length)?.label}
@@ -321,7 +341,7 @@ export function AiTutorDrawer({
                   })
                 }
                 placeholder="Custom instruction (e.g. explain in simple Hinglish, focus on formulas)..."
-                className="flex-1 px-3 py-1.5 rounded-lg border theme-border theme-subtle text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                className="flex-1 px-3 py-1.5 rounded-lg border theme-border theme-subtle text-xs focus:outline-none focus:ring-2 focus:ring-[#636b2f]/35"
               />
               <div className="flex items-center gap-3 shrink-0">
                 <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
@@ -329,7 +349,7 @@ export function AiTutorDrawer({
                     type="checkbox"
                     checked={aiPrefs.includeNotes}
                     onChange={(e) => onChangeAiPrefs({ ...aiPrefs, includeNotes: e.target.checked })}
-                    className="rounded accent-indigo-600"
+                    className="rounded accent-[#636b2f]"
                   />
                   <span className="font-medium">Use Notes</span>
                 </label>
@@ -340,7 +360,7 @@ export function AiTutorDrawer({
                     onChange={(e) =>
                       onChangeAiPrefs({ ...aiPrefs, includeTimetable: e.target.checked })
                     }
-                    className="rounded accent-indigo-600"
+                    className="rounded accent-[#636b2f]"
                   />
                   <span className="font-medium">Use Timetable</span>
                 </label>
@@ -351,7 +371,7 @@ export function AiTutorDrawer({
       )}
 
       {/* Scrollable Messages */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-5 py-4">
+      <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-5 py-4">
         <div className={`${contentWidthClass} space-y-4`}>
           {messages.length === 0 && !isStreaming && (
             <div className="space-y-4 pt-4 sm:pt-10 text-center">
@@ -442,11 +462,7 @@ export function AiTutorDrawer({
                         : `theme-subtle study-prose ${wideContent ? '!text-sm' : '!text-xs'}`
                     }`}
                   >
-                    {isUser ? (
-                      m.text
-                    ) : (
-                      <ReactMarkdown remarkPlugins={[remarkGfm]}>{m.text}</ReactMarkdown>
-                    )}
+                    <MessageBody isUser={isUser} text={m.text} />
                   </div>
                 )}
 
@@ -489,7 +505,12 @@ export function AiTutorDrawer({
                 {streamingText ? (
                   <ReactMarkdown remarkPlugins={[remarkGfm]}>{streamingText}</ReactMarkdown>
                 ) : (
-                  <span className="theme-muted">Answering...</span>
+                  <span className="inline-flex items-center gap-1.5 theme-muted">
+                    <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse [animation-delay:120ms]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse [animation-delay:240ms]" />
+                    <span className="ml-1 text-xs">Answering...</span>
+                  </span>
                 )}
               </div>
             </div>
@@ -516,7 +537,7 @@ export function AiTutorDrawer({
             onChange={(e) => setInput(e.target.value)}
             disabled={isStreaming}
             placeholder="Ask StudyAgent anything..."
-            className="flex-1 px-4 py-2.5 rounded-xl border theme-border theme-subtle text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 disabled:opacity-60"
+            className="flex-1 px-4 py-2.5 rounded-xl border theme-border theme-subtle text-sm focus:outline-none focus:ring-2 focus:ring-[#636b2f]/35 disabled:opacity-60"
           />
           {isStreaming ? (
             <button

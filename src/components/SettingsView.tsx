@@ -513,14 +513,15 @@ export function SettingsView({
                         type="button"
                         onClick={() => onSelectTheme(t.id)}
                         className={`p-3 rounded-xl border text-center transition-all ${
-                          active ? 'ring-2 ring-indigo-500 border-transparent' : 'theme-border hover:opacity-85'
+                          active ? 'border-transparent ring-2 shadow-sm' : 'theme-border hover:opacity-90'
                         }`}
+                        style={active ? ({ '--tw-ring-color': 'var(--app-accent)' } as React.CSSProperties) : undefined}
                       >
                         <div
-                          className="w-full h-8 rounded-lg mb-2 border border-slate-400/30"
+                          className="w-full h-8 rounded-lg mb-2 border border-black/10"
                           style={{ backgroundColor: t.swatch }}
                         />
-                        <span className="font-semibold">{t.label}</span>
+                        <span className="font-semibold text-xs">{t.label}</span>
                       </button>
                     );
                   })}

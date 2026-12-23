@@ -101,7 +101,7 @@ export function FocusTimerDrawer({
         <div>
           <h3 className="text-sm font-bold leading-tight">Focus Timer</h3>
           <p className="text-[11px] theme-muted">
-            {mode === 'focus' ? `Complete for +${FOCUS_COMPLETE_REWARD} tokens & gift` : 'Short recovery break'}
+            {mode === 'focus' ? `Complete for +${FOCUS_COMPLETE_REWARD} tokens` : 'Short recovery break'}
           </p>
         </div>
         <button

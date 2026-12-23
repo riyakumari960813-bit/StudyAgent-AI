@@ -213,6 +213,13 @@ function StudyAgentApp() {
   const initialLocal = useMemo(() => loadLocalSnapshot(), []);
 
   const [activePageView, setActivePageView] = useState<AppPage>('home');
+  const [navDirection, setNavDirection] = useState<'none' | 'open' | 'back'>('none');
+  const navigatePage = useCallback((next: AppPage) => {
+    setNavDirection(next === 'home' ? 'back' : 'open');
+    setActivePageView(next);
+  }, []);
+  const pageAnimClass =
+    navDirection === 'back' ? 'animate-page-back' : navDirection === 'open' ? 'animate-page-open' : '';
   const [settingsSection, setSettingsSection] = useState<SettingsSection>('account');
   const [todayIso, setTodayIso] = useState<string>(() => getTodayIso());
   const [holidayRegion, setHolidayRegion] = useState<HolidayRegion>(() => {
@@ -808,7 +815,7 @@ function StudyAgentApp() {
       setFocusSessions([]);
       setChatMessages([]);
       setTokens(0);
-      setActivePageView('home');
+      navigatePage('home');
       setWorkspaceLocked(false);
       showToast('Signed out & session cleared');
     } catch {
@@ -1291,7 +1298,7 @@ function StudyAgentApp() {
   // Real streaming Gemini AI Tutor chat
   const handleSendChat = async (text: string, overrideBaseMessages?: ChatMessage[]) => {
     if (chatStreaming) return;
-    setActivePageView('tutor');
+    navigatePage('tutor');
     setChatError(null);
 
     const baseMessages = overrideBaseMessages ?? chatMessages;
@@ -1302,9 +1309,11 @@ function StudyAgentApp() {
       text,
       createdAt: new Date().toISOString(),
     };
+    const historyLimit = aiPrefs.speed === 'fast' ? -4 : aiPrefs.speed === 'balanced' ? -8 : -12;
+    const historyMaxChars = aiPrefs.speed === 'fast' ? 1200 : 2500;
     const historyToSend = baseMessages
-      .slice(aiPrefs.speed === 'fast' ? -6 : -10)
-      .map((m) => ({ role: m.role, text: m.text }));
+      .slice(historyLimit)
+      .map((m) => ({ role: m.role, text: m.text.slice(0, historyMaxChars) }));
     setChatMessages([...baseMessages, userMsg]);
     setChatStreaming(true);
     setChatStreamText('');
@@ -1316,6 +1325,31 @@ function StudyAgentApp() {
     const controller = new AbortController();
     chatAbortRef.current = controller;
     let accumulated = '';
+    let rafId: number | null = null;
+    const scheduleStreamRender = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        setChatStreamText(accumulated);
+      });
+    };
+
+    const noteCharLimit = aiPrefs.speed === 'fast' ? 3500 : 8000;
+    const processSseChunk = (chunk: string) => {
+      for (const rawLine of chunk.split(/\r?\n/)) {
+        const line = rawLine.trim();
+        if (!line.startsWith('data:')) continue;
+        const payload = line.slice(5).trim();
+        if (!payload || payload === '[DONE]') continue;
+        const parsed = JSON.parse(payload) as { delta?: string; error?: string };
+        if (parsed.error) throw new Error(parsed.error);
+        if (parsed.delta) {
+          accumulated += parsed.delta;
+          scheduleStreamRender();
+        }
+      }
+    };
+
     try {
       const resp = await fetch('/api/chat', {
         method: 'POST',
@@ -1329,7 +1363,7 @@ function StudyAgentApp() {
             selectedDate,
             dailyGoalHours,
             blocks: aiPrefs.includeTimetable
-              ? dayBlocks.map((b) => ({
+              ? dayBlocks.slice(0, aiPrefs.speed === 'fast' ? 8 : 15).map((b) => ({
                   time: b.time,
                   hours: b.hours,
                   title: b.title,
@@ -1339,7 +1373,7 @@ function StudyAgentApp() {
               : [],
             activePageNumber: activePage.pageNumber,
             activePageTitle: activePage.title,
-            activePageContent: aiPrefs.includeNotes ? activePage.content : '',
+            activePageContent: aiPrefs.includeNotes ? activePage.content.slice(0, noteCharLimit) : '',
           },
         }),
       });
@@ -1357,26 +1391,24 @@ function StudyAgentApp() {
         const { done, value } = await reader.read();
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
-        const parts = buffer.split('\n\n');
+        const parts = buffer.split(/\r?\n\r?\n/);
         buffer = parts.pop() || '';
         for (const chunk of parts) {
-          const line = chunk.trim();
-          if (!line.startsWith('data:')) continue;
-          const payload = line.slice(5).trim();
-          if (payload === '[DONE]') continue;
-          const parsed = JSON.parse(payload) as { delta?: string; error?: string };
-          if (parsed.error) throw new Error(parsed.error);
-          if (parsed.delta) {
-            accumulated += parsed.delta;
-            setChatStreamText(accumulated);
-          }
+          processSseChunk(chunk);
         }
+      }
+      if (buffer.trim()) {
+        processSseChunk(buffer);
       }
     } catch (err) {
       if (!(err instanceof DOMException && err.name === 'AbortError')) {
         setChatError(err instanceof Error ? err.message : 'Unable to reach StudyAgent Tutor.');
       }
     } finally {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
       if (accumulated.trim()) {
         const assistantMsg: ChatMessage = {
           id: makeId('msg-a'),
@@ -1457,13 +1489,13 @@ function StudyAgentApp() {
   return (
     <div className="min-h-screen flex flex-col">
       {/* Top Navigation Bar — minimal 2-zone header */}
-      <header className="sticky top-0 z-40 border-b theme-surface/95 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b theme-surface/92 backdrop-blur-md shadow-[0_2px_16px_rgba(61,65,39,0.06)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
           {/* Brand Wordmark (returns Home) */}
           <button
             type="button"
-            onClick={() => setActivePageView('home')}
-            className="text-base sm:text-lg font-extrabold font-display tracking-tight whitespace-nowrap shrink-0"
+            onClick={() => navigatePage('home')}
+            className="text-base sm:text-lg font-extrabold font-display tracking-tight whitespace-nowrap shrink-0 transition-opacity hover:opacity-80"
           >
             StudyAgent AI
           </button>
@@ -1486,7 +1518,7 @@ function StudyAgentApp() {
                 type="button"
                 onClick={() => {
                   setSettingsSection('account');
-                  setActivePageView('settings');
+                  navigatePage('settings');
                 }}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border theme-border text-xs font-semibold hover:opacity-80 whitespace-nowrap shrink-0 max-w-[140px]"
               >
@@ -1551,8 +1583,8 @@ function StudyAgentApp() {
               {activePageView !== 'notepad' && (
                 <button
                   type="button"
-                  onClick={() => setActivePageView('home')}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border theme-border theme-surface text-xs font-semibold hover:opacity-80 whitespace-nowrap shrink-0"
+                  onClick={() => navigatePage('home')}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border theme-border theme-surface text-xs font-semibold hover:opacity-80 whitespace-nowrap shrink-0 transition-transform active:scale-95"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   Home
@@ -1583,7 +1615,7 @@ function StudyAgentApp() {
               </button>
               <button
                 type="button"
-                onClick={() => setActivePageView('tutor')}
+                onClick={() => navigatePage('tutor')}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg theme-accent-bg text-xs font-semibold whitespace-nowrap shrink-0"
               >
                 <MessageSquare className="w-3.5 h-3.5" />
@@ -1595,34 +1627,36 @@ function StudyAgentApp() {
 
         {/* Views */}
         {activePageView === 'home' && (
-          <HomeLauncherView
-            displayName={displayName}
-            todayIso={todayIso}
-            tokens={tokens}
-            todayBlockCount={todayBlocksAll.length}
-            todayDoneCount={todayDoneCount}
-            notePageCount={notePages.length}
-            isSignedIn={Boolean(user)}
-            isPinLockedEnabled={hasPinLock}
-            onNavigate={(dest) => {
-              if (dest === 'settings') setSettingsSection('account');
-              setActivePageView(dest);
-            }}
-            onOpenTimer={() => setTimerOpen(true)}
-            onOpenTutor={() => setActivePageView('tutor')}
-            onOpenTokens={() => setTokenModalOpen(true)}
-            onOpenAuth={() => setAuthModalOpen(true)}
-            onLockNow={() => setWorkspaceLocked(true)}
-          />
+          <div key="home" className={navDirection === 'back' ? 'animate-page-back' : ''}>
+            <HomeLauncherView
+              displayName={displayName}
+              todayIso={todayIso}
+              tokens={tokens}
+              todayBlockCount={todayBlocksAll.length}
+              todayDoneCount={todayDoneCount}
+              notePageCount={notePages.length}
+              isSignedIn={Boolean(user)}
+              isPinLockedEnabled={hasPinLock}
+              onNavigate={(dest) => {
+                if (dest === 'settings') setSettingsSection('account');
+                navigatePage(dest);
+              }}
+              onOpenTimer={() => setTimerOpen(true)}
+              onOpenTutor={() => navigatePage('tutor')}
+              onOpenTokens={() => setTokenModalOpen(true)}
+              onOpenAuth={() => setAuthModalOpen(true)}
+              onLockNow={() => setWorkspaceLocked(true)}
+            />
+          </div>
         )}
 
         {activePageView === 'tutor' && (
-          <div className="animate-panel">
+          <div key="tutor" className={pageAnimClass}>
             <AiTutorDrawer
               open
               fullPageMode
-              onBackHome={() => setActivePageView('home')}
-              onClose={() => setActivePageView('home')}
+              onBackHome={() => navigatePage('home')}
+              onClose={() => navigatePage('home')}
               messages={chatMessages}
               isStreaming={chatStreaming}
               streamingText={chatStreamText}
@@ -1640,7 +1674,7 @@ function StudyAgentApp() {
         )}
 
         {activePageView === 'notepad' && (
-          <div className="animate-panel">
+          <div key="notepad" className={pageAnimClass}>
             <StudySheetPanel
               fullPageMode
               selectedDate={selectedDate}
@@ -1655,7 +1689,7 @@ function StudyAgentApp() {
               onIgnoreWord={handleIgnoreWord}
               copyProtection={securityPrefs.copyProtection}
               ownerLabel={user ? user.email : displayName}
-              onBackHome={() => setActivePageView('home')}
+              onBackHome={() => navigatePage('home')}
               onChangeDate={(iso) => {
                 setSelectedDate(iso);
                 setActivePageIndex(0);
@@ -1671,7 +1705,7 @@ function StudyAgentApp() {
         )}
 
         {activePageView === 'timetable' && (
-          <div className="space-y-5 animate-panel">
+          <div key="timetable" className={`space-y-5 ${pageAnimClass}`}>
             <CalendarPanel
               selectedDate={selectedDate}
               onSelectDate={(iso) => {
@@ -1703,73 +1737,78 @@ function StudyAgentApp() {
         )}
 
         {activePageView === 'calendar' && (
-          <FullCalendarView
-            todayIso={todayIso}
-            selectedDate={selectedDate}
-            blocks={blocks}
-            notePages={notePages}
-            holidayRegion={holidayRegion}
-            onChangeHolidayRegion={setHolidayRegion}
-            onSelectDate={(iso) => {
-              setSelectedDate(iso);
-              setActivePageIndex(0);
-            }}
-            onOpenInStudySheet={(iso) => {
-              setSelectedDate(iso);
-              setActivePageIndex(0);
-              setActivePageView('notepad');
-            }}
-            onAddBlockForDate={(iso) => {
-              setSelectedDate(iso);
-              setEditingBlock(null);
-              setBlockModalOpen(true);
-            }}
-            onEditBlock={(b) => {
-              setEditingBlock(b);
-              setBlockModalOpen(true);
-            }}
-            onToggleDone={(b) => void handleToggleBlockDone(b)}
-            onMarkMissed={(b) => void handleMarkBlockMissed(b)}
-            onDeleteBlock={(id) => void handleDeleteBlock(id)}
-            onOpenAiPlanForDate={(iso) => {
-              setSelectedDate(iso);
-              setAiPlanOpen(true);
-            }}
-            onOpenAiRoutineForWeek={(iso) => {
-              setSelectedDate(iso);
-              setAiRoutineOpen(true);
-            }}
-          />
+          <div key="calendar" className={pageAnimClass}>
+            <FullCalendarView
+              todayIso={todayIso}
+              selectedDate={selectedDate}
+              blocks={blocks}
+              notePages={notePages}
+              holidayRegion={holidayRegion}
+              onChangeHolidayRegion={setHolidayRegion}
+              onSelectDate={(iso) => {
+                setSelectedDate(iso);
+                setActivePageIndex(0);
+              }}
+              onOpenInStudySheet={(iso) => {
+                setSelectedDate(iso);
+                setActivePageIndex(0);
+                navigatePage('notepad');
+              }}
+              onAddBlockForDate={(iso) => {
+                setSelectedDate(iso);
+                setEditingBlock(null);
+                setBlockModalOpen(true);
+              }}
+              onEditBlock={(b) => {
+                setEditingBlock(b);
+                setBlockModalOpen(true);
+              }}
+              onToggleDone={(b) => void handleToggleBlockDone(b)}
+              onMarkMissed={(b) => void handleMarkBlockMissed(b)}
+              onDeleteBlock={(id) => void handleDeleteBlock(id)}
+              onOpenAiPlanForDate={(iso) => {
+                setSelectedDate(iso);
+                setAiPlanOpen(true);
+              }}
+              onOpenAiRoutineForWeek={(iso) => {
+                setSelectedDate(iso);
+                setAiRoutineOpen(true);
+              }}
+            />
+          </div>
         )}
 
         {activePageView === 'notes' && (
-          <NotesHistoryView
-            notePages={notePages}
-            onOpenDate={(date, pageIdx = 0) => {
-              setSelectedDate(date);
-              setActivePageIndex(pageIdx);
-              setActivePageView('notepad');
-            }}
-            onDeleteDate={(date) => void handleDeleteDateNotes(date)}
-            onExportAllMd={handleExportAllMd}
-          />
+          <div key="notes" className={pageAnimClass}>
+            <NotesHistoryView
+              notePages={notePages}
+              onOpenDate={(date, pageIdx = 0) => {
+                setSelectedDate(date);
+                setActivePageIndex(pageIdx);
+                navigatePage('notepad');
+              }}
+              onDeleteDate={(date) => void handleDeleteDateNotes(date)}
+              onExportAllMd={handleExportAllMd}
+            />
+          </div>
         )}
 
         {activePageView === 'settings' && (
-          <SettingsView
-            initialSection={settingsSection}
-            theme={theme}
-            defaultPaperStyle={defaultPaperStyle}
-            defaultPaperColor={defaultPaperColor}
-            dailyGoalHours={dailyGoalHours}
-            timerMinutes={timerMinutes}
-            displayName={displayName}
-            studentDetails={studentDetails}
-            holidayRegion={holidayRegion}
-            securityPrefs={securityPrefs}
-            ignoredWordCount={ignoredWords.length}
-            user={user}
-            onBackHome={() => setActivePageView('home')}
+          <div key="settings" className={pageAnimClass}>
+            <SettingsView
+              initialSection={settingsSection}
+              theme={theme}
+              defaultPaperStyle={defaultPaperStyle}
+              defaultPaperColor={defaultPaperColor}
+              dailyGoalHours={dailyGoalHours}
+              timerMinutes={timerMinutes}
+              displayName={displayName}
+              studentDetails={studentDetails}
+              holidayRegion={holidayRegion}
+              securityPrefs={securityPrefs}
+              ignoredWordCount={ignoredWords.length}
+              user={user}
+              onBackHome={() => navigatePage('home')}
             onSaveProfile={(patch) => void handleSaveProfileSettings(patch)}
             onSelectTheme={handleSelectThemeImmediate}
             onChangeHolidayRegion={setHolidayRegion}
@@ -1786,6 +1825,7 @@ function StudyAgentApp() {
             onResetLocalData={handleResetLocalData}
             onNotify={showToast}
           />
+          </div>
         )}
       </main>
 
@@ -1821,14 +1861,10 @@ function StudyAgentApp() {
         mode={celebration.mode}
         completedMinutes={celebration.completedMinutes}
         baseTokens={FOCUS_COMPLETE_REWARD}
-        onClaimGift={(bonus) => {
-          setTokens((t) => t + bonus);
-          recordTokenChange(bonus, 'focus', `Focus gift bonus (+${bonus})`);
-          const currentUser = userRef.current;
-          if (currentUser) {
-            void adjustUserTokens(currentUser.uid, bonus).catch(() => {});
-          }
-        }}
+        todaySessions={focusSessions.filter((s) => s.date === todayIso).length}
+        todayMinutes={focusSessions
+          .filter((s) => s.date === todayIso)
+          .reduce((sum, s) => sum + s.durationMinutes, 0)}
         onStartBreak={() => {
           setCelebration((c) => ({ ...c, open: false }));
           setTimerMode('break');
@@ -1836,6 +1872,19 @@ function StudyAgentApp() {
           setTimerSecondsLeft(5 * 60);
           setTimerRunning(true);
           setTimerOpen(true);
+        }}
+        onStartNextFocus={() => {
+          const mins = Math.max(5, Math.round(timerMinutes || 25));
+          setCelebration((c) => ({ ...c, open: false }));
+          setTimerMode('focus');
+          setTimerTotalSeconds(mins * 60);
+          setTimerSecondsLeft(mins * 60);
+          setTimerRunning(true);
+          setTimerOpen(true);
+        }}
+        onOpenNotes={() => {
+          setCelebration((c) => ({ ...c, open: false }));
+          navigatePage('notepad');
         }}
         onClose={() => setCelebration((c) => ({ ...c, open: false }))}
       />

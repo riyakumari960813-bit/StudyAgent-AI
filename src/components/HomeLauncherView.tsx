@@ -103,7 +103,7 @@ export function HomeLauncherView({
       title: 'AI Tutor',
       subtitle: 'Ask questions, summarize notes, or quiz yourself',
       icon: MessageSquare,
-      iconBg: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300',
+      iconBg: 'bg-[#e9eec9] text-[#3d4127] dark:bg-[#636b2f]/40 dark:text-[#d4de95]',
       meta: 'Chat',
       onClick: onOpenTutor,
     },
@@ -112,7 +112,7 @@ export function HomeLauncherView({
       title: 'Focus Timer',
       subtitle: 'Timed focus & break loop (+5 tokens / hour)',
       icon: Timer,
-      iconBg: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
+      iconBg: 'bg-[#f4ecd0] text-[#6d5419] dark:bg-amber-500/20 dark:text-amber-200',
       meta: 'Pomodoro',
       onClick: onOpenTimer,
     },
@@ -121,7 +121,7 @@ export function HomeLauncherView({
       title: 'Calendar',
       subtitle: 'Monthly calendar, real holidays, and scheduled subjects',
       icon: CalendarDays,
-      iconBg: 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300',
+      iconBg: 'bg-[#f3e4de] text-[#7c3d2d] dark:bg-rose-500/20 dark:text-rose-200',
       meta: formatDateHeading(todayIso).split(',')[0],
       onClick: () => onNavigate('calendar'),
     },
@@ -130,7 +130,7 @@ export function HomeLauncherView({
       title: 'Notepad',
       subtitle: 'Full-screen notes with red spellcheck, pen & PDF viewer',
       icon: FilePenLine,
-      iconBg: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
+      iconBg: 'bg-[#dde8d8] text-[#2f4d2e] dark:bg-emerald-500/20 dark:text-emerald-200',
       meta: `${notePageCount} ${notePageCount === 1 ? 'page' : 'pages'}`,
       onClick: () => onNavigate('notepad'),
     },
@@ -139,7 +139,7 @@ export function HomeLauncherView({
       title: 'Timetable',
       subtitle: 'Daily schedule, AI routine planner & subject tracker',
       icon: Clock,
-      iconBg: 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300',
+      iconBg: 'bg-[#dde8ed] text-[#294d5f] dark:bg-sky-500/20 dark:text-sky-200',
       meta: `${todayDoneCount}/${todayBlockCount} done today`,
       onClick: () => onNavigate('timetable'),
     },
@@ -148,7 +148,7 @@ export function HomeLauncherView({
       title: 'Notes History',
       subtitle: 'Search, review, and export past study sheets',
       icon: Archive,
-      iconBg: 'bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300',
+      iconBg: 'bg-[#e6e2dc] text-[#4b4338] dark:bg-stone-500/25 dark:text-stone-200',
       meta: 'Archive',
       onClick: () => onNavigate('notes'),
     },
@@ -157,7 +157,7 @@ export function HomeLauncherView({
       title: 'Settings',
       subtitle: 'Student profile, goals, theme, PIN lock & backups',
       icon: Settings,
-      iconBg: 'bg-slate-200/80 text-slate-700 dark:bg-slate-700/70 dark:text-slate-200',
+      iconBg: 'bg-[#e1e4d4] text-[#3d4127] dark:bg-[#636b2f]/35 dark:text-[#d4de95]',
       meta: 'Preferences',
       onClick: () => onNavigate('settings'),
     },
@@ -211,19 +211,20 @@ export function HomeLauncherView({
       </section>
 
       {/* Uniform-Size Destinations Grid (1-col full-width on phone, 2-col tablet, 3-col desktop) */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-stretch">
-        {destinations.map((item) => {
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 items-stretch">
+        {destinations.map((item, idx) => {
           const Icon = item.icon;
           return (
             <button
               key={item.id}
               type="button"
               onClick={item.onClick}
-              className="group h-full min-h-[176px] theme-surface border rounded-2xl p-6 text-left flex flex-col justify-between gap-6 hover:border-indigo-500/50 transition-all hover:shadow-md"
+              style={{ animationDelay: `${idx * 38}ms` }}
+              className="group h-full min-h-[176px] elevated-card animate-card-in border rounded-2xl p-6 text-left flex flex-col justify-between gap-6 cursor-pointer"
             >
               <div className="flex items-start justify-between gap-3 w-full">
-                <div className={`w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 ${item.iconBg}`}>
-                  <Icon className="w-7 h-7" strokeWidth={2.1} />
+                <div className={`w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105 shadow-xs ${item.iconBg}`}>
+                  <Icon className="w-7 h-7" strokeWidth={2} />
                 </div>
                 <span className="text-xs font-mono-nums theme-muted text-right">{item.meta}</span>
               </div>
@@ -232,7 +233,7 @@ export function HomeLauncherView({
                   <h2 className="text-lg font-extrabold font-display leading-tight">{item.title}</h2>
                   <p className="text-xs theme-muted mt-1 leading-relaxed">{item.subtitle}</p>
                 </div>
-                <ChevronRight className="w-5 h-5 theme-muted group-hover:translate-x-0.5 transition-transform shrink-0" />
+                <ChevronRight className="w-5 h-5 theme-muted group-hover:translate-x-1 transition-transform duration-200 shrink-0" />
               </div>
             </button>
           );

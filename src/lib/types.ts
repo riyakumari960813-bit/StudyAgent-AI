@@ -103,11 +103,11 @@ export const LIMITS = {
 } as const;
 
 export const ALLOWED_THEMES: ReadonlyArray<{ id: AppTheme; label: string; swatch: string }> = [
-  { id: 'light', label: 'Light', swatch: '#f6f8fb' },
-  { id: 'ocean', label: 'Ocean', swatch: '#dbeafe' },
-  { id: 'warm', label: 'Warm', swatch: '#fef3c7' },
-  { id: 'sage', label: 'Sage', swatch: '#dcfce7' },
-  { id: 'dark', label: 'Dark', swatch: '#0f172a' },
+  { id: 'light', label: 'Mossy Hollow', swatch: '#636B2F' },
+  { id: 'sage', label: 'Fresh Sage', swatch: '#BAC095' },
+  { id: 'ocean', label: 'Ocean', swatch: '#0369a1' },
+  { id: 'warm', label: 'Warm', swatch: '#b45309' },
+  { id: 'dark', label: 'Forest Dark', swatch: '#212519' },
 ];
 
 export const ALLOWED_PAPER_COLORS: ReadonlyArray<{ value: PaperColor; label: string }> = [
